@@ -26,3 +26,12 @@ démo : l'état rouge de la PR disparaît après la correction.
 | `autofix-02-diff.png` | Le diff : seulement la version du paquet et le lockfile |
 | `autofix-03-pipeline.png` | La pipeline verte sur la PR du bot, en attente d'approbation |
 | `autofix-04-synthese.png` | Le commentaire de synthèse sur la PR d'origine |
+
+## Tests de sécurité des rendez-vous — 1er décembre 2026
+
+| Capture | Preuve et portée |
+|---|---|
+| [appointments-security-2026-12-01-rouge.png](appointments-security-2026-12-01-rouge.png) | [Run CI initial de la PR draft #47](https://github.com/securestack-team/clinic-booking/actions/runs/46636193937) : build/tests rouges, avec 19 tests existants réussis et 14 nouveaux échecs dans les logs. Les endpoints RDV et le rate limiter manquent encore ; cette capture n'est pas une preuve de contrôles d'accès déjà fonctionnels. |
+
+Après intégration du travail de Freddy, garder le run vert correspondant. Le
+tableau des menaces et des attentes se trouve dans [tests-securite.md](../tests-securite.md).
