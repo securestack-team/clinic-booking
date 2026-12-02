@@ -60,6 +60,19 @@ resource "azurerm_network_security_group" "db" {
     destination_address_prefix = "*"
   }
 
+  # Requis par Azure PostgreSQL Flexible Server pour la communication interne dans le subnet délégué.
+  security_rule {
+    name                       = "allow-postgres-within-db-subnet"
+    priority                   = 110
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "5432"
+    source_address_prefix      = one(azurerm_subnet.db.address_prefixes)
+    destination_address_prefix = one(azurerm_subnet.db.address_prefixes)
+  }
+
   security_rule {
     name                       = "deny-all-other-inbound"
     priority                   = 4000
