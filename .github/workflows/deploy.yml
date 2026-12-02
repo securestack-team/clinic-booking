@@ -1,5 +1,6 @@
 # Déploiement continu vers Azure Container Apps (environnement staging).
-# Ne tourne que sur push vers main (après revue et quality gates) ou déclenchement manuel.
+# Ne déploie que depuis main, et uniquement après succès de CI et Security sur le même SHA.
+# L'environnement GitHub `staging` doit aussi être restreint à la branche `main` (Deployment branches).
 # Connexion à Azure par OIDC uniquement : aucun mot de passe Azure n'est stocké dans GitHub.
 name: Deploy Staging
 
@@ -16,8 +17,79 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Barrière avant tout checkout, secret ou identité OIDC :
+  # 1) refuse toute branche autre que main (y compris en workflow_dispatch) ;
+  # 2) vérifie que CI et Security ont réussi pour le SHA exact déployé.
+  verify-gates:
+    name: Verify branch & CI/Security gates
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET_REF: ${{ github.ref }}
+      TARGET_SHA: ${{ github.sha }}
+      EVENT_NAME: ${{ github.event_name }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Vérifier que la branche est main
+        run: |
+          if [ "$TARGET_REF" != "refs/heads/main" ]; then
+            echo "::error::Déploiement refusé : la branche '$TARGET_REF' n'est pas 'refs/heads/main'."
+            exit 1
+          fi
+
+      - name: Attendre et vérifier CI et Security pour ce SHA
+        run: |
+          required_workflows="ci.yml security.yml"
+          max_attempts=40
+          sleep_seconds=15
+
+          for attempt in $(seq 1 "$max_attempts"); do
+            all_passed=true
+
+            for wf in $required_workflows; do
+              run_info=$(gh api \
+                "repos/${REPO}/actions/workflows/${wf}/runs?head_sha=${TARGET_SHA}&branch=main&per_page=10" \
+                --jq '.workflow_runs[0] | "\(.status // "missing") \(.conclusion // "none") \(.head_sha // "none")"' \
+                2>/dev/null || echo "missing none none")
+
+              read -r status conclusion run_sha <<< "$run_info"
+              echo "[tentative ${attempt}/${max_attempts}] ${wf} (sha=${TARGET_SHA}): status=${status} conclusion=${conclusion}"
+
+              if [ "$status" = "missing" ] || [ "$run_sha" != "$TARGET_SHA" ]; then
+                if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+                  echo "::error::Aucun run '${wf}' trouvé pour le commit ${TARGET_SHA} sur main."
+                  exit 1
+                fi
+                all_passed=false
+              elif [ "$status" = "completed" ]; then
+                if [ "$conclusion" != "success" ]; then
+                  echo "::error::Le workflow '${wf}' n'a pas réussi pour ${TARGET_SHA} (conclusion=${conclusion})."
+                  exit 1
+                fi
+              else
+                all_passed=false
+              fi
+            done
+
+            if [ "$all_passed" = "true" ]; then
+              echo "CI et Security ont réussi pour le commit exact ${TARGET_SHA}."
+              exit 0
+            fi
+
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              sleep "$sleep_seconds"
+            fi
+          done
+
+          echo "::error::Délai dépassé : CI et/ou Security sont absents ou encore en attente pour ${TARGET_SHA}."
+          exit 1
+
   deploy:
     name: Build, Scan & Deploy (staging)
+    needs: verify-gates
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: staging
