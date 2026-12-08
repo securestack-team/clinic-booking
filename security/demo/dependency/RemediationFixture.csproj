@@ -5,7 +5,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Newtonsoft.Json" Version="12.0.1" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.1" />
   </ItemGroup>
   <Target Name="RefuseFixtureDistribution" BeforeTargets="Publish;Pack">
     <Error Text="SECURITY FIXTURE ONLY: publishing and packing are forbidden." />
