@@ -12,6 +12,7 @@ Log Analytics et alerte de budget.
 | `postgres.tf` | PostgreSQL Flexible Server B1ms, privé, TLS obligatoire |
 | `container_apps.tf` | Log Analytics, environnement, identités managées (AcrPull), apps `api` et `web` |
 | `budget.tf` | Alerte de budget mensuel (50 / 80 / 100 %) |
+| `monitoring.tf` | Alertes Azure Monitor : pics de 401 / 403, rate limiting (429), erreurs 5xx, redémarrages de l'API |
 | `outputs.tf` | URL de l'API et du web, noms des apps, adresse du registre |
 | `.terraform.lock.hcl` | Versions exactes des providers (commité, comme un lockfile) |
 

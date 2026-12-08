@@ -89,3 +89,21 @@ variable "budget_alert_emails" {
   description = "Adresses qui reçoivent les alertes de budget (à fournir dans un .tfvars non commité)."
   type        = list(string)
 }
+
+variable "alert_401_threshold" {
+  description = "Nombre de réponses 401 en 5 minutes au-delà duquel une alerte est envoyée."
+  type        = number
+  default     = 10
+}
+
+variable "alert_403_threshold" {
+  description = "Nombre de réponses 403 en 5 minutes au-delà duquel une alerte est envoyée."
+  type        = number
+  default     = 10
+}
+
+variable "alert_5xx_threshold" {
+  description = "Nombre de réponses 5xx en 5 minutes au-delà duquel une alerte est envoyée."
+  type        = number
+  default     = 3
+}

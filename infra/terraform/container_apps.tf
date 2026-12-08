@@ -203,6 +203,18 @@ resource "azurerm_container_app" "api" {
         name  = "Database__MigrateOnStartup"
         value = tostring(var.migrate_on_startup)
       }
+      # Filtrage des hôtes : seul le nom de domaine Azure de l'API est accepté
+      # (appsettings.json n'autorise que localhost, ce qui bloquerait toutes les requêtes).
+      env {
+        name  = "AllowedHosts"
+        value = "ca-api-${local.name}.${azurerm_container_app_environment.main.default_domain}"
+      }
+      # Journalise chaque requête terminée (méthode, chemin, code HTTP) pour les alertes
+      # de monitoring.tf. Aucun corps de requête ni en-tête n'est écrit.
+      env {
+        name  = "Logging__LogLevel__Microsoft.AspNetCore.Hosting.Diagnostics"
+        value = "Information"
+      }
       # Le site web est la seule origine autorisée par CORS.
       env {
         name  = "Cors__AllowedOrigins__0"
