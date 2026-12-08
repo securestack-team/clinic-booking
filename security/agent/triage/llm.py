@@ -148,12 +148,12 @@ def build_item(finding: TriagedFinding, source_root: Path | None) -> dict:
         raise ValueError("un finding de type secret ne doit jamais être envoyé au LLM")
     item = {
         "id": finding.id,
-        "tools": finding.tools,
-        "rule": finding.rules[0],
+        "tools": [redact(tool) for tool in finding.tools],
+        "rule": redact(finding.rules[0]),
         "category": finding.category,
         "severity": finding.severity,
         "cwe": finding.cwe,
-        "file": finding.file,
+        "file": redact(finding.file),
         "line": finding.line,
         "message": redact(finding.message)[:MAX_MESSAGE_CHARS],
     }
@@ -181,7 +181,7 @@ def parse_response(text: str, expected_ids: set[str]) -> dict[str, dict]:
         text = text.strip("`").removeprefix("json").strip()
     try:
         data = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):
         raise LLMError("réponse qui n'est pas du JSON") from None
     if validate(data, _RESPONSE_SCHEMA):
         raise LLMError("réponse non conforme au schéma")
