@@ -63,6 +63,10 @@ pas être repris tel quel avec les règles actuelles.
 - Rouge initial : [run 46636193937](https://github.com/securestack-team/clinic-booking/actions/runs/46636193937).
   Les routes manquaient encore à cette date ; ne pas présenter ce run comme une
   attaque BOLA réussie contre une fonctionnalité existante.
+- Validation locale complète au commit `2f5c71c`, avec .NET 10.0.405 et une vraie
+  base PostgreSQL 16 jetable : **48 réussis, 0 échec, 0 ignoré**, dont les 14 cas
+  d'attaque et le test concurrent de Freddy. [Synthèse du TRX](preuves/appointments-postgres-2026-12-08.txt).
+  Cette exécution ne prouve pas un déploiement Azure PostgreSQL 17.
 - Module remédiation proposé dans #39 : 92 tests découverts, 91 exécutés avec
   succès dans la suite standard et 1 opt-in ; puis ce dernier test Docker réel
   a été lancé séparément et réussit. Les 92 cas sont ainsi vérifiés. La sonde
