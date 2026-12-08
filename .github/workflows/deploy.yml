@@ -1,0 +1,234 @@
+# Déploiement continu vers Azure Container Apps (environnement staging).
+# Ne déploie que depuis main, et uniquement après succès de CI et Security sur le même SHA.
+# L'environnement GitHub `staging` doit aussi être restreint à la branche `main` (Deployment branches).
+# Connexion à Azure par OIDC uniquement : aucun mot de passe Azure n'est stocké dans GitHub.
+name: Deploy Staging
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  # Barrière avant tout checkout, secret ou identité OIDC :
+  # 1) refuse toute branche autre que main (y compris en workflow_dispatch) ;
+  # 2) vérifie que CI et Security ont réussi pour le SHA exact déployé.
+  verify-gates:
+    name: Verify branch & CI/Security gates
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET_REF: ${{ github.ref }}
+      TARGET_SHA: ${{ github.sha }}
+      EVENT_NAME: ${{ github.event_name }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Vérifier que la branche est main
+        run: |
+          if [ "$TARGET_REF" != "refs/heads/main" ]; then
+            echo "::error::Déploiement refusé : la branche '$TARGET_REF' n'est pas 'refs/heads/main'."
+            exit 1
+          fi
+
+      - name: Attendre et vérifier CI et Security pour ce SHA
+        run: |
+          required_workflows="ci.yml security.yml"
+          max_attempts=40
+          sleep_seconds=15
+
+          for attempt in $(seq 1 "$max_attempts"); do
+            all_passed=true
+
+            for wf in $required_workflows; do
+              run_info=$(gh api \
+                "repos/${REPO}/actions/workflows/${wf}/runs?head_sha=${TARGET_SHA}&branch=main&per_page=10" \
+                --jq '.workflow_runs[0] | "\(.status // "missing") \(.conclusion // "none") \(.head_sha // "none")"' \
+                2>/dev/null || echo "missing none none")
+
+              read -r status conclusion run_sha <<< "$run_info"
+              echo "[tentative ${attempt}/${max_attempts}] ${wf} (sha=${TARGET_SHA}): status=${status} conclusion=${conclusion}"
+
+              if [ "$status" = "missing" ] || [ "$run_sha" != "$TARGET_SHA" ]; then
+                if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+                  echo "::error::Aucun run '${wf}' trouvé pour le commit ${TARGET_SHA} sur main."
+                  exit 1
+                fi
+                all_passed=false
+              elif [ "$status" = "completed" ]; then
+                if [ "$conclusion" != "success" ]; then
+                  echo "::error::Le workflow '${wf}' n'a pas réussi pour ${TARGET_SHA} (conclusion=${conclusion})."
+                  exit 1
+                fi
+              else
+                all_passed=false
+              fi
+            done
+
+            if [ "$all_passed" = "true" ]; then
+              echo "CI et Security ont réussi pour le commit exact ${TARGET_SHA}."
+              exit 0
+            fi
+
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              sleep "$sleep_seconds"
+            fi
+          done
+
+          echo "::error::Délai dépassé : CI et/ou Security sont absents ou encore en attente pour ${TARGET_SHA}."
+          exit 1
+
+  deploy:
+    name: Build, Scan & Deploy (staging)
+    needs: verify-gates
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_URL }}
+    permissions:
+      contents: read
+      id-token: write
+      security-events: write
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+      ACR_NAME: ${{ vars.ACR_NAME }}
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      API_CONTAINER_APP: ${{ vars.API_CONTAINER_APP }}
+      WEB_CONTAINER_APP: ${{ vars.WEB_CONTAINER_APP }}
+      STAGING_URL: ${{ vars.STAGING_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Vérifier les variables d'environnement
+        id: check
+        run: |
+          for name in ACR_NAME AZURE_RESOURCE_GROUP API_CONTAINER_APP STAGING_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Variable GitHub manquante : $name (à définir dans l'environnement staging ou au niveau du dépôt)."
+              exit 1
+            fi
+          done
+          if [ -f web/Dockerfile ] && [ -n "$WEB_CONTAINER_APP" ]; then
+            echo "deploy_web=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy_web=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build de l'image API
+        run: docker build -t "clinic-api:${IMAGE_TAG}" ./api
+
+      - name: Build de l'image Web
+        if: steps.check.outputs.deploy_web == 'true'
+        run: |
+          docker build \
+            --build-arg "VITE_API_URL=${STAGING_URL}" \
+            -t "clinic-web:${IMAGE_TAG}" \
+            ./web
+
+      - name: Scan Trivy de l'image API (SARIF)
+        run: |
+          mkdir -p reports && chmod 777 reports
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock:ro \
+            -v "$PWD/reports:/reports" \
+            aquasec/trivy:0.74.0 \
+            image --format sarif --output /reports/trivy-image-api.sarif "clinic-api:${IMAGE_TAG}"
+
+      - name: Scan Trivy de l'image Web (SARIF)
+        if: steps.check.outputs.deploy_web == 'true'
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock:ro \
+            -v "$PWD/reports:/reports" \
+            aquasec/trivy:0.74.0 \
+            image --format sarif --output /reports/trivy-image-web.sarif "clinic-web:${IMAGE_TAG}"
+
+      - name: Upload SARIF (image API)
+        if: always() && hashFiles('reports/trivy-image-api.sarif') != ''
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          sarif_file: reports/trivy-image-api.sarif
+          category: trivy-image-api
+
+      - name: Upload SARIF (image Web)
+        if: always() && hashFiles('reports/trivy-image-web.sarif') != ''
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          sarif_file: reports/trivy-image-web.sarif
+          category: trivy-image-web
+
+      - name: Archiver les rapports Trivy image
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sarif-trivy-images
+          path: reports/trivy-image-*.sarif
+          if-no-files-found: warn
+
+      - name: Quality gate image API (échec sur HIGH/CRITICAL)
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock:ro \
+            aquasec/trivy:0.74.0 \
+            image --severity HIGH,CRITICAL --exit-code 1 "clinic-api:${IMAGE_TAG}"
+
+      - name: Quality gate image Web (échec sur HIGH/CRITICAL)
+        if: steps.check.outputs.deploy_web == 'true'
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock:ro \
+            aquasec/trivy:0.74.0 \
+            image --severity HIGH,CRITICAL --exit-code 1 "clinic-web:${IMAGE_TAG}"
+
+      # La connexion OIDC n'a lieu qu'après le passage des quality gates Trivy.
+      - name: Connexion Azure (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Push des images vers ACR (tag SHA)
+        env:
+          DEPLOY_WEB: ${{ steps.check.outputs.deploy_web }}
+        run: |
+          az acr login --name "$ACR_NAME"
+          ACR_SERVER="${ACR_NAME}.azurecr.io"
+
+          docker tag "clinic-api:${IMAGE_TAG}" "${ACR_SERVER}/clinic-api:${IMAGE_TAG}"
+          docker push "${ACR_SERVER}/clinic-api:${IMAGE_TAG}"
+
+          if [ "$DEPLOY_WEB" = "true" ]; then
+            docker tag "clinic-web:${IMAGE_TAG}" "${ACR_SERVER}/clinic-web:${IMAGE_TAG}"
+            docker push "${ACR_SERVER}/clinic-web:${IMAGE_TAG}"
+          fi
+
+      - name: Déployer l'API sur Container Apps
+        run: |
+          az containerapp update \
+            --name "$API_CONTAINER_APP" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --image "${ACR_NAME}.azurecr.io/clinic-api:${IMAGE_TAG}" \
+            --set-env-vars Database__MigrateOnStartup=true
+
+      - name: Déployer le site Web sur Container Apps
+        if: steps.check.outputs.deploy_web == 'true'
+        run: |
+          az containerapp update \
+            --name "$WEB_CONTAINER_APP" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --image "${ACR_NAME}.azurecr.io/clinic-web:${IMAGE_TAG}"
+
+      - name: Vérification post-déploiement (/health)
+        run: curl -fsS --retry 5 --retry-delay 5 "${STAGING_URL}/health"
