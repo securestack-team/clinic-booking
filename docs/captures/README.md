@@ -26,3 +26,14 @@ démo : l'état rouge de la PR disparaît après la correction.
 | `autofix-02-diff.png` | Le diff : seulement la version du paquet et le lockfile |
 | `autofix-03-pipeline.png` | La pipeline verte sur la PR du bot, en attente d'approbation |
 | `autofix-04-synthese.png` | Le commentaire de synthèse sur la PR d'origine |
+
+## Agent IA et pipeline
+
+| Fichier | Ce qu'on voit |
+|---|---|
+| [`pr48-ai-triage.png`](pr48-ai-triage.png) | Le commentaire de l'agent IA sur la PR #48 : triage Gemini, Risk Score par finding |
+| [`pr50-checks-green.png`](pr50-checks-green.png) | Les 18 checks verts de la PR #50 (CI, scanners, CodeQL, agent IA) |
+
+## Déploiement, DAST et monitoring (à faire au premier déploiement)
+
+Voir la section 9 de [`../deploiement-azure.md`](../deploiement-azure.md).
