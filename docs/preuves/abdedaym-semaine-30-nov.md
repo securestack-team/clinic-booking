@@ -1,5 +1,10 @@
 # Livraison Abdedaym — semaine du 30 novembre au 6 décembre
 
+> **État actualisé le 8 décembre 2026.** Le corps ci-dessous conserve le rouge
+> initial du 1er décembre. Les endpoints de Freddy sont maintenant intégrés, les
+> 14 tests sont verts et #39 a reçu une nouvelle approbation après correction.
+> Voir l'addendum de reprise en fin de document pour les résultats actuels.
+
 ## Tests d'attaque : état initial du 1er décembre
 
 Branche : `test/appointments-security`. Contrat : fichier de tâches fourni par
@@ -98,9 +103,38 @@ dans le nouveau planning. »
 
 ## Conditions pour déclarer la livraison terminée
 
-- [ ] PR des endpoints de Freddy relue, contrat respecté et changements intégrés.
-- [ ] Les 14 cas d'attaque et tous les tests existants passent dans la pipeline.
+- [x] PR des endpoints de Freddy relue, correction de concurrence demandée puis validée ; #51/#52 mergées.
+- [x] Les 14 cas d'attaque passent ; CI : 47 réussis, aucun échec, seul le test PostgreSQL optionnel est ignoré.
 - [x] Toutes les PR Dependabot #40–45 sont mergées ou fermées avec justification.
-- [ ] Nouvelle version de #39 relue selon les deux jobs demandés.
-- [ ] Capture et lien du rouge conservés ; ajouter le vert des nouveaux tests après livraison des endpoints, sans token ni secret.
-- [ ] PR de tests approuvée par une autre personne et mergée avant le 6 décembre.
+- [x] Nouvelle version de #39 relue et approuvée avec les deux jobs ; fusion encore à effectuer avec le droit workflow.
+- [x] Rouge initial et lien de CI verte conservés ; capture verte jointe à la reprise.
+- [ ] PR de tests approuvée par une autre personne et mergée. Échéance du 6 décembre dépassée, ne pas antidater la livraison.
+
+## Addendum du 8 décembre : passage au vert et revues
+
+- Branche remise sur main puis sur les paquets groupés de #63, sans force-push.
+  Résolution du doublon de référence Relational, version finale 10.0.15.
+- [CI 48173761189](https://github.com/securestack-team/clinic-booking/actions/runs/48173761189)
+  au commit `8edc91b` : 48 tests découverts, 47 réussis, 0 échec, 1 ignoré ;
+  les 14 AppointmentSecurityTests passent. Zéro avertissement et zéro erreur.
+- Le test ignoré est AppointmentConcurrencyPostgresTests de Freddy, optionnel sans
+  CLINICBOOKING_TEST_POSTGRES ; aucune exclusion ajoutée aux tests de cette PR.
+- [Capture du vert](../captures/appointments-security-2026-12-08-vert.png).
+- #39 : 92 tests recensés ; suite sans opt-in = 91 exécutés + 1 ignoré, puis
+  cette sonde Docker a été lancée seule avec RUN_SANDBOX_DOCKER_TESTS=1 et passe.
+  Cela valide les 92 cas, y compris la vraie isolation Docker, sans prétendre
+  qu'une publication GitHub réelle a eu lieu.
+- [Approbation #39](https://github.com/securestack-team/clinic-booking/pull/39#pullrequestreview-6250425591).
+  Tentative de fusion refusée HTTP 403 : la connexion OAuth CLI ne possède pas
+  le scope workflow. Pas de push direct, pas de contournement et pas de secret ajouté.
+- #49 : l'ancien refus du trafic interne PostgreSQL est corrigé, mais revue
+  complémentaire bloquante sur AllowedHosts et les probes HTTP.
+- #50 : gate CI/Security sur le SHA exact et restriction main relues et approuvées.
+- #59 : 90 tests agent réussis localement et correctif de masquage approuvé.
+- #60/#64/#65 relues et approuvées ; #65 mergée. #61/#62 étaient déjà mergées
+  au moment de publier notre revue. #63 approuvée puis mergée.
+
+Ne pas déclarer la démo automatique terminée : #39 n'est pas encore intégrée,
+AUTOFIX_TOKEN n'apparaît pas dans les noms des secrets consultables et la preuve
+« vraie PR corrective + checks » reste distincte des tests simulés. La clé Gemini
+figure dans les noms des secrets ; sa valeur n'a pas été lue.

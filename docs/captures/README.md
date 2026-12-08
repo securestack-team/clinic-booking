@@ -35,3 +35,10 @@ démo : l'état rouge de la PR disparaît après la correction.
 
 Après intégration du travail de Freddy, garder le run vert correspondant. Le
 tableau des menaces et des attentes se trouve dans [tests-securite.md](../tests-securite.md).
+
+## Validation des tests RDV — 8 décembre 2026
+
+[Capture CI verte](appointments-security-2026-12-08-vert.png),
+[run 48173761189](https://github.com/securestack-team/clinic-booking/actions/runs/48173761189).
+Les logs confirment 47 réussites et le seul test PostgreSQL optionnel ignoré ;
+les 14 nouveaux tests sont tous exécutés. Le rouge du 1er décembre est conservé.

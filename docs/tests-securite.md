@@ -39,20 +39,22 @@ Les 14 cas exécutables couvrent le tableau de la semaine, plus deux champs manq
 
 ### État de livraison
 
-Tests écrits à partir du contrat de l'équipe. La PR reste **draft** tant que Freddy
-n'a pas livré les routes et le rate limiter. Au début du travail, `main` expose
-seulement health, ping, register et login. Un 404 sur `/api/appointments` prouve
-alors l'absence de route ; il ne prouve pas le contrôle BOLA.
+**Mise à jour du 8 décembre 2026 :** les endpoints et le rate limiting de Freddy
+sont intégrés (#51/#52). Les 14 cas de cette PR passent sur la base actualisée.
+La [CI verte](https://github.com/securestack-team/clinic-booking/actions/runs/48173761189)
+confirme **48 cas découverts : 47 réussis, 0 échec, 1 ignoré**. Le seul cas ignoré
+est le test PostgreSQL optionnel de Freddy, faute de connexion fournie au runner ;
+aucun des 14 nouveaux cas n'est ignoré. Compilation : zéro erreur et avertissement.
 
-Ne pas ignorer les tests, simuler les réponses des endpoints, modifier leur statut
-attendu ou filtrer ces scénarios dans la CI pour obtenir artificiellement du vert.
-La compilation et les résultats observés sont consignés dans le compte rendu de
-la livraison ; la présence d'un test ne prouve pas encore le succès du contrôle.
+Le run rouge initial reste une preuve datée, puis le vert prouve la satisfaction
+du contrat sur la version intégrée. Aucun faux endpoint, réponse simulée, Skip ou
+filtre de CI n'a été ajouté pour faire passer ces cas. L'index unique de la base
+et la concurrence réelle relèvent du test PostgreSQL distinct.
 
 ## Fabrique, données et contrôles positifs
 
 - Réutilisation de **`AuthTestApplicationFactory`** et EF Core InMemory. La référence
-  déjà transitive à EF Core Relational est explicitement alignée en 10.0.14 avec
+  déjà transitive à EF Core Relational est alignée en 10.0.15 avec
   l'API : cela évite `MSB3277` après la mise à jour de Design, dont les dépendances
   sont privées dans l'API. Une nouvelle fabrique et une nouvelle base par cas isolent les
   données et les compteurs de débit.
