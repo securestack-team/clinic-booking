@@ -1,0 +1,10 @@
+Source : https://github.com/securestack-team/clinic-booking/actions/runs/46781748705/job/143121509522
+SHA : 227a17c6865243d74661ed24051afab40a63031d
+Build & Test (.NET)	UNKNOWN STEP	2026-12-02T00:47:24.2751836Z [xUnit.net 00:00:00.57]     ClinicBooking.Api.Tests.AppointmentConcurrencyPostgresTests.ConcurrentBookingsForTheSameDoctorSlot_OnlyOneIsCreated_AndCancelledSlotCanBeRebooked [SKIP]
+Build & Test (.NET)	UNKNOWN STEP	2026-12-02T00:47:27.0605322Z   Passed ClinicBooking.Api.Tests.AppointmentEndpointsTests.Login_ReturnsTooManyRequestsAfterConfiguredLimit [47 ms]
+Build & Test (.NET)	UNKNOWN STEP	2026-12-02T00:47:27.0606061Z   Passed ClinicBooking.Api.Tests.AppointmentEndpointsTests.Patient_CannotReadOrCancelAnotherPatientsAppointment [210 ms]
+Build & Test (.NET)	UNKNOWN STEP	2026-12-02T00:47:27.9606156Z   Passed ClinicBooking.Api.Tests.AppointmentEndpointsTests.AppointmentEndpoints_RejectWrongKeyAndExpiredTokens [64 ms]
+Build & Test (.NET)	UNKNOWN STEP	2026-12-02T00:47:27.9646842Z Test Run Successful.
+Build & Test (.NET)	UNKNOWN STEP	2026-12-02T00:47:27.9647147Z Total tests: 34
+Build & Test (.NET)	UNKNOWN STEP	2026-12-02T00:47:27.9647532Z      Passed: 33
+Build & Test (.NET)	UNKNOWN STEP	2026-12-02T00:47:27.9647787Z     Skipped: 1
