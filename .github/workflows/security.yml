@@ -97,7 +97,7 @@ jobs:
         run: |
           mkdir -p reports && chmod 777 reports
           docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.140.0 \
-            semgrep --config auto --sarif --output /src/reports/semgrep.sarif
+            semgrep --config auto --config security/demo/semgrep.yml --sarif --output /src/reports/semgrep.sarif
       - name: Upload SARIF
         if: always()
         uses: github/codeql-action/upload-sarif@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
