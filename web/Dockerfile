@@ -1,7 +1,7 @@
 # Static site: build with Node, serve with nginx running as non-root (port 8080).
 # VITE_API_URL is a PUBLIC value baked into the bundle and into the CSP connect-src.
 
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
