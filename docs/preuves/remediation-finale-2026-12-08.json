@@ -1,0 +1,570 @@
+{
+  "date": "2026-12-08",
+  "source_pr": 74,
+  "corrective_pr": 76,
+  "workflow_fix_pr": 75,
+  "finding": {
+    "id": "674d9e7c47c6",
+    "severity": "high",
+    "cvss": 7.5,
+    "risk_score": 3.4,
+    "llm_triaged": true,
+    "file": "security/demo/dependency/packages.lock.json",
+    "package": {
+      "name": "Newtonsoft.Json",
+      "installed_version": "12.0.1",
+      "fixed_version": "13.0.1",
+      "advisory": "CVE-2024-21907"
+    }
+  },
+  "llm": {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "used": true,
+    "triaged": 10,
+    "error": null
+  },
+  "proposal": {
+    "head_sha": "479a52e0e890f5bb3a91075b745daf2d5b7a2186",
+    "fixes": 1,
+    "paths": [
+      "security/demo/dependency/RemediationFixture.csproj",
+      "security/demo/dependency/packages.lock.json"
+    ],
+    "artifact_sha256": "8eafcc6b2f21c6ac56c864bfdbc301b3be8ceb1ef84a66dbb3d4e22aacbaad5f"
+  },
+  "corrective": {
+    "author": {
+      "is_bot": true,
+      "login": "app/github-actions"
+    },
+    "baseRefName": "demo/remediation-final-dec08",
+    "files": [
+      {
+        "path": "security/demo/dependency/RemediationFixture.csproj",
+        "additions": 1,
+        "deletions": 1
+      },
+      {
+        "path": "security/demo/dependency/packages.lock.json",
+        "additions": 3,
+        "deletions": 3
+      }
+    ],
+    "headRefName": "autofix/674d9e7c47c6",
+    "headRefOid": "c4f8c20fb705c622216efdc2d9455ff0c23c76f3",
+    "isDraft": true,
+    "reviewDecision": "",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:05Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423404/job/147878330734",
+        "name": "Detect projects",
+        "startedAt": "2026-12-08T22:44:00Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:06Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423282/job/147878334241",
+        "name": "Detect languages",
+        "startedAt": "2026-12-08T22:44:01Z",
+        "status": "COMPLETED",
+        "workflowName": "Security"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:59Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423404/job/147878400318",
+        "name": "Build & Test (.NET)",
+        "startedAt": "2026-12-08T22:44:07Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:19Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423282/job/147878334731",
+        "name": "Gitleaks (secrets)",
+        "startedAt": "2026-12-08T22:44:01Z",
+        "status": "COMPLETED",
+        "workflowName": "Security"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:40Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423282/job/147878335116",
+        "name": "Trivy (dependencies & config)",
+        "startedAt": "2026-12-08T22:44:00Z",
+        "status": "COMPLETED",
+        "workflowName": "Security"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:43Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423282/job/147878334750",
+        "name": "Semgrep (SAST)",
+        "startedAt": "2026-12-08T22:44:01Z",
+        "status": "COMPLETED",
+        "workflowName": "Security"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:30Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423282/job/147878335171",
+        "name": "Checkov (IaC)",
+        "startedAt": "2026-12-08T22:44:01Z",
+        "status": "COMPLETED",
+        "workflowName": "Security"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:19Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423282/job/147878334937",
+        "name": "Hadolint (Dockerfile)",
+        "startedAt": "2026-12-08T22:44:01Z",
+        "status": "COMPLETED",
+        "workflowName": "Security"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:12Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423282/job/147878334824",
+        "name": "Remediation tests (read-only)",
+        "startedAt": "2026-12-08T22:44:00Z",
+        "status": "COMPLETED",
+        "workflowName": "Security"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:51Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423282/job/147878416893",
+        "name": "CodeQL (actions)",
+        "startedAt": "2026-12-08T22:44:09Z",
+        "status": "COMPLETED",
+        "workflowName": "Security"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:46:05Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423282/job/147878416950",
+        "name": "CodeQL (csharp)",
+        "startedAt": "2026-12-08T22:44:09Z",
+        "status": "COMPLETED",
+        "workflowName": "Security"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:45:02Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423282/job/147878416834",
+        "name": "CodeQL (javascript-typescript)",
+        "startedAt": "2026-12-08T22:44:08Z",
+        "status": "COMPLETED",
+        "workflowName": "Security"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:46:25Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423282/job/147879633451",
+        "name": "AI Security Agent",
+        "startedAt": "2026-12-08T22:46:08Z",
+        "status": "COMPLETED",
+        "workflowName": "Security"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:46:26Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423282/job/147879844002",
+        "name": "Remediation propose (no secrets)",
+        "startedAt": "2026-12-08T22:46:26Z",
+        "status": "COMPLETED",
+        "workflowName": "Security"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:46:26Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423282/job/147879845803",
+        "name": "Remediation publish (no project execution)",
+        "startedAt": "2026-12-08T22:46:26Z",
+        "status": "COMPLETED",
+        "workflowName": "Security"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:23Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/runs/147878557003",
+        "name": "Checkov",
+        "startedAt": "2026-12-08T22:44:20Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:44Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/runs/147878767466",
+        "name": "CodeQL",
+        "startedAt": "2026-12-08T22:44:40Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:11Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/runs/147878440389",
+        "name": "Hadolint",
+        "startedAt": "2026-12-08T22:44:09Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:35Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/runs/147878678455",
+        "name": "Semgrep OSS",
+        "startedAt": "2026-12-08T22:44:32Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:23Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/runs/147878541335",
+        "name": "Trivy",
+        "startedAt": "2026-12-08T22:44:18Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-08T22:44:11Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/securestack-team/clinic-booking/runs/147878440607",
+        "name": "gitleaks",
+        "startedAt": "2026-12-08T22:44:09Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      }
+    ],
+    "url": "https://github.com/securestack-team/clinic-booking/pull/76"
+  },
+  "runs": {
+    "source_initial": {
+      "id": 48178111438,
+      "headSha": "dd21ed4ee3abfb0a7d542452dc9e6759727624cc",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/securestack-team/clinic-booking/actions/runs/48178111438",
+      "jobs": [
+        {
+          "name": "Checkov (IaC)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147873472929
+        },
+        {
+          "name": "Hadolint (Dockerfile)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147873473098
+        },
+        {
+          "name": "Trivy (dependencies & config)",
+          "conclusion": "failure",
+          "status": "completed",
+          "databaseId": 147873473148
+        },
+        {
+          "name": "Gitleaks (secrets)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147873473229
+        },
+        {
+          "name": "Remediation tests (read-only)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147873473294
+        },
+        {
+          "name": "Semgrep (SAST)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147873473514
+        },
+        {
+          "name": "Detect languages",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147873473591
+        },
+        {
+          "name": "CodeQL (csharp)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147873565593
+        },
+        {
+          "name": "CodeQL (actions)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147873565641
+        },
+        {
+          "name": "CodeQL (javascript-typescript)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147873565654
+        },
+        {
+          "name": "AI Security Agent",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147874601274
+        },
+        {
+          "name": "Remediation propose (no secrets)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147874785530
+        },
+        {
+          "name": "Remediation publish (no project execution)",
+          "conclusion": "skipped",
+          "status": "completed",
+          "databaseId": 147875012240
+        }
+      ]
+    },
+    "source_fixed": {
+      "id": 48178914098,
+      "headSha": "479a52e0e890f5bb3a91075b745daf2d5b7a2186",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/securestack-team/clinic-booking/actions/runs/48178914098",
+      "jobs": [
+        {
+          "name": "Detect languages",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147876279545
+        },
+        {
+          "name": "Checkov (IaC)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147876279769
+        },
+        {
+          "name": "Trivy (dependencies & config)",
+          "conclusion": "failure",
+          "status": "completed",
+          "databaseId": 147876279864
+        },
+        {
+          "name": "Gitleaks (secrets)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147876279931
+        },
+        {
+          "name": "Hadolint (Dockerfile)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147876280023
+        },
+        {
+          "name": "Semgrep (SAST)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147876280033
+        },
+        {
+          "name": "Remediation tests (read-only)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147876280514
+        },
+        {
+          "name": "CodeQL (javascript-typescript)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147876340370
+        },
+        {
+          "name": "CodeQL (actions)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147876340384
+        },
+        {
+          "name": "CodeQL (csharp)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147876340388
+        },
+        {
+          "name": "AI Security Agent",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147877426836
+        },
+        {
+          "name": "Remediation propose (no secrets)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147877664467
+        },
+        {
+          "name": "Remediation publish (no project execution)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147877879374
+        }
+      ]
+    },
+    "corrective_ci": {
+      "id": 48179423404,
+      "headSha": "c4f8c20fb705c622216efdc2d9455ff0c23c76f3",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423404",
+      "jobs": [
+        {
+          "name": "Detect projects",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147878330734
+        },
+        {
+          "name": "Build & Test (.NET)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147878400318
+        }
+      ]
+    },
+    "corrective_security": {
+      "id": 48179423282,
+      "headSha": "c4f8c20fb705c622216efdc2d9455ff0c23c76f3",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/securestack-team/clinic-booking/actions/runs/48179423282",
+      "jobs": [
+        {
+          "name": "Detect languages",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147878334241
+        },
+        {
+          "name": "Gitleaks (secrets)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147878334731
+        },
+        {
+          "name": "Semgrep (SAST)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147878334750
+        },
+        {
+          "name": "Remediation tests (read-only)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147878334824
+        },
+        {
+          "name": "Hadolint (Dockerfile)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147878334937
+        },
+        {
+          "name": "Trivy (dependencies & config)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147878335116
+        },
+        {
+          "name": "Checkov (IaC)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147878335171
+        },
+        {
+          "name": "CodeQL (javascript-typescript)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147878416834
+        },
+        {
+          "name": "CodeQL (actions)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147878416893
+        },
+        {
+          "name": "CodeQL (csharp)",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147878416950
+        },
+        {
+          "name": "AI Security Agent",
+          "conclusion": "success",
+          "status": "completed",
+          "databaseId": 147879633451
+        },
+        {
+          "name": "Remediation propose (no secrets)",
+          "conclusion": "skipped",
+          "status": "completed",
+          "databaseId": 147879844002
+        },
+        {
+          "name": "Remediation publish (no project execution)",
+          "conclusion": "skipped",
+          "status": "completed",
+          "databaseId": 147879845803
+        }
+      ]
+    }
+  },
+  "execution_approval": {
+    "required": true,
+    "action": "GitHub created pull_request runs automatically; reviewer approved their execution using the Actions approve endpoint. No workflow_dispatch was used."
+  },
+  "limitations": [
+    "Workflow condition fix #75 awaits independent review and merge into main.",
+    "No automatic merge; corrective PR #76 remains draft for a human.",
+    "NuGet-only live proof; it does not prove every historical LLM patch family or all five scenarios of Mohammed demo #46.",
+    "No deployment Azure or real patient data involved."
+  ]
+}

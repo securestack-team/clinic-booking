@@ -1,5 +1,8 @@
 # Contribution d'Abdedaym — rapport et préparation de soutenance
 
+> Reprise finale : voir [la clôture et la preuve réelle #74 → #76](cloture-abdedaym.md).
+> Les blocages #39/#47/#73 décrits ci-dessous sont historiques et ont été levés.
+
 État vérifié le **8 décembre 2026**. Ce document distingue le code livré, les tests
 observés et les démonstrations qui attendent une configuration extérieure.
 Abdedaym CHAKRA : remédiation automatique et tests de sécurité API.
