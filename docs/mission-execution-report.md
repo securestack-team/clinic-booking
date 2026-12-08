@@ -17,9 +17,9 @@ Le correctif agent masque les métadonnées non fiables et avertissements, conse
 | `test/ai-agent-validation` | `8a15583` | [#59](https://github.com/securestack-team/clinic-booking/pull/59) | CI et Security verts sur ce commit ; les nouveaux tests 90 ont été exécutés localement, le job privilégié CI exécute la base |
 | `docs/devsecops-demo` | `e8c7bda`, puis commit de ce rapport/suivi | [#60](https://github.com/securestack-team/clinic-booking/pull/60) | CI et Security verts sur e8c7bda ; le commit final de rapport déclenche une nouvelle exécution à consulter |
 | `docs/threat-model-v2` | `bb888f6` | [#61](https://github.com/securestack-team/clinic-booking/pull/61) | CI et Security verts lors de la lecture des checks ; Mermaid et cohérence risques validés localement |
-| `docs/defense-preparation` | `e746d15` | [#62](https://github.com/securestack-team/clinic-booking/pull/62) | PR créée ; checks encore en cours lors de la lecture initiale de cet état |
+| `docs/defense-preparation` | `e746d15` | [#62](https://github.com/securestack-team/clinic-booking/pull/62) | CI et Security verts lors de la dernière lecture ; 18 checks terminés sans échec |
 
-Les PR n'ont pas été marquées prêtes, ni fusionnées. Une autre personne doit relire le code et les documents. Une branche locale de revue `docs/mohammed-review` est prévue pour rassembler les commits à l'écran sans fusionner les PR ni modifier main ; elle sert uniquement à consulter tous les livrables ensemble. Le fichier utilisateur `.gitleaks.toml`, non suivi avant la mission, est préservé et n'est inclus dans aucun commit.
+Les PR n'ont pas été marquées prêtes, ni fusionnées. Une autre personne doit relire le code et les documents. La branche locale de revue `docs/mohammed-review` rassemble les commits à l'écran sans fusionner les PR ni modifier main ; elle sert uniquement à consulter tous les livrables ensemble. Le fichier utilisateur `.gitleaks.toml`, non suivi avant la mission, est préservé et n'est inclus dans aucun commit.
 
 Références historiques : [Security démo](https://github.com/securestack-team/clinic-booking/actions/runs/46055745610), [CI démo](https://github.com/securestack-team/clinic-booking/actions/runs/46055745633), [commentaire Gemini](https://github.com/securestack-team/clinic-booking/pull/46#issuecomment-7226428311), [CI main](https://github.com/securestack-team/clinic-booking/actions/runs/46781748705), [Security main](https://github.com/securestack-team/clinic-booking/actions/runs/46781748565), [CI #59](https://github.com/securestack-team/clinic-booking/actions/runs/48071780746), [Security #59](https://github.com/securestack-team/clinic-booking/actions/runs/48071780922).
 
@@ -87,7 +87,9 @@ Inventaire de l'ensemble des quatre branches plus ce rapport : **41 fichiers**, 
 | Rendu Chrome + parsing XML SVG | Puppeteer Core 24.15.0, outil temporaire | 8 exports rendus et XML valides ; aperçus visuels inspectés |
 | Vérification JSON des risques | Registre machine | T1–T42 uniques, T1–T19 conservés, facteurs 1–5 et produits corrects |
 | Relecture indépendante documentaire | Guide doc-coauthoring ; huit questions de compréhension | Réponses trouvées ; DFD OIDC, sorties clients et retours DB corrigés puis rerendus |
-| `git diff --check` et vérification des liens locaux | Fichiers nouveaux/modifiés | Réussis avant les commits ; nouveau contrôle d'ensemble sur branche de revue |
+| `git diff --check` et vérification des liens locaux | Fichiers nouveaux/modifiés et branche de revue | Réussis ; 41 fichiers dans le périmètre, JSON/SVG, empreintes des artefacts, égalité aux branches publiées et préservation de main/démo vérifiés |
+
+La seconde relecture indépendante a confirmé la cohérence des chiffres, des DFD corrigés, du script oral et des limites déclarées, sans erreur significative restante. Les checks du commit final de rapport #60 sont à consulter séparément ; les succès des autres PR ne préjugent pas de son nouveau run.
 
 Le premier outil de rendu a rencontré une erreur d'API Puppeteer (`locator.screenshot` indisponible) ; le script temporaire a été corrigé et les huit exports régénérés. Un premier contrôle de liens a aussi signalé le journal de validation pas encore écrit : le fichier a été créé avant une validation complète réussie. Ces erreurs de préparation ne sont pas des échecs des contrôles de sécurité.
 
