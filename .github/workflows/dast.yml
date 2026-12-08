@@ -1,0 +1,160 @@
+# DAST : OWASP ZAP attaque l'API en fonctionnement (scan d'API piloté par le fichier OpenAPI).
+# - zap-local   : à chaque PR touchant l'API et sur main. L'API (mode Production) et PostgreSQL
+#                 tournent dans le runner via docker compose ; aucun secret du repo n'est utilisé.
+# - zap-staging : après un déploiement réussi (ou à la main), si la variable STAGING_URL existe.
+# Le scan est authentifié : un compte patient jetable est créé et son JWT est envoyé par ZAP.
+# Quality gate : le job échoue si ZAP trouve une alerte de risque High.
+name: DAST
+
+on:
+  pull_request:
+    paths:
+      - "api/**"
+      - "docker-compose.yml"
+      - ".github/workflows/dast.yml"
+      - ".github/scripts/zap_summary.py"
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Deploy Staging"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dast-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Image ZAP 2.16.1 épinglée par digest.
+  ZAP_IMAGE: ghcr.io/zaproxy/zaproxy@sha256:7840969c7c9fead565bf9734b12f49f6886db90b1d35b1f74d79710bbd081dab
+
+jobs:
+  zap-local:
+    name: OWASP ZAP (API locale)
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Secrets jetables pour l'API locale
+        run: |
+          {
+            echo "POSTGRES_DB=clinicbooking"
+            echo "POSTGRES_USER=clinicbooking"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+            echo "JWT_KEY=$(openssl rand -base64 48 | tr -d '\n')"
+            echo "SEED_ENABLED=false"
+          } > .env
+
+      - name: Exporter le contrat OpenAPI (Swagger n'existe qu'en Development)
+        run: |
+          ASPNETCORE_ENVIRONMENT=Development docker compose up -d --build --wait db api
+          mkdir -p reports/zap && chmod 777 reports/zap
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors \
+            http://localhost:8080/swagger/v1/swagger.json -o reports/zap/openapi.json
+          echo "Endpoints dans le contrat : $(jq '.paths | keys | length' reports/zap/openapi.json)"
+
+      - name: Redémarrer l'API en mode Production (la cible réelle)
+        run: |
+          ASPNETCORE_ENVIRONMENT=Production docker compose up -d --wait api
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/health
+
+      - name: Compte de test et JWT
+        run: |
+          email="zap-$(openssl rand -hex 6)@example.test"
+          password="Zap-$(openssl rand -hex 12)!"
+          token=$(curl -fsS -X POST http://localhost:8080/api/auth/register \
+            -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$email\",\"password\":\"$password\"}" | jq -r .accessToken)
+          echo "::add-mask::$token"
+          echo "ZAP_TOKEN=$token" >> "$GITHUB_ENV"
+
+      - name: Scan ZAP
+        run: |
+          docker run --rm --network host \
+            -v "$PWD/reports/zap:/zap/wrk:rw" \
+            -e ZAP_AUTH_HEADER=Authorization \
+            -e ZAP_AUTH_HEADER_VALUE="Bearer $ZAP_TOKEN" \
+            "$ZAP_IMAGE" zap-api-scan.py \
+              -t /zap/wrk/openapi.json -f openapi -O http://localhost:8080 \
+              -r zap-local.html -J zap-local.json -w zap-local.md -I
+
+      - name: Quality gate (alertes High)
+        run: |
+          python3 .github/scripts/zap_summary.py reports/zap/zap-local.json "OWASP ZAP : API locale (Production)"
+
+      - name: Journaux de l'API
+        if: failure()
+        run: docker compose logs api --tail 200
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap-local
+          path: reports/zap/
+          retention-days: 30
+
+      - name: Arrêt
+        if: always()
+        run: docker compose down -v
+
+  zap-staging:
+    name: OWASP ZAP (staging Azure)
+    needs: zap-local
+    if: >-
+      vars.STAGING_URL != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TARGET: ${{ vars.STAGING_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: zap-local
+          path: reports/zap-local
+
+      - name: Compte de test et JWT
+        run: |
+          mkdir -p reports/zap && chmod 777 reports/zap
+          cp reports/zap-local/openapi.json reports/zap/
+          curl -fsS "$TARGET/health"
+          email="zap-$(openssl rand -hex 6)@example.test"
+          password="Zap-$(openssl rand -hex 12)!"
+          token=$(curl -fsS -X POST "$TARGET/api/auth/register" \
+            -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$email\",\"password\":\"$password\"}" | jq -r .accessToken)
+          echo "::add-mask::$token"
+          echo "ZAP_TOKEN=$token" >> "$GITHUB_ENV"
+
+      - name: Scan ZAP
+        run: |
+          docker run --rm \
+            -v "$PWD/reports/zap:/zap/wrk:rw" \
+            -e ZAP_AUTH_HEADER=Authorization \
+            -e ZAP_AUTH_HEADER_VALUE="Bearer $ZAP_TOKEN" \
+            "$ZAP_IMAGE" zap-api-scan.py \
+              -t /zap/wrk/openapi.json -f openapi -O "$TARGET" \
+              -r zap-staging.html -J zap-staging.json -w zap-staging.md -I
+
+      - name: Quality gate (alertes High)
+        run: |
+          python3 .github/scripts/zap_summary.py reports/zap/zap-staging.json "OWASP ZAP : staging Azure"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap-staging
+          path: reports/zap/
+          retention-days: 30
