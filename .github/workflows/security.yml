@@ -319,8 +319,10 @@ jobs:
   remediation-open-pr:
     name: Remediation publish (no project execution)
     needs: remediation-propose
+    # Une détection bloquante en amont ne doit pas empêcher une proposition validée.
+    # Garder le refus sur annulation, échec/skip du producteur et bootstrap incomplet.
     if: >-
-      needs.remediation-propose.result == 'success'
+      !cancelled() && needs.remediation-propose.result == 'success'
       && needs.remediation-propose.outputs.ready == 'true'
       && github.event.pull_request.head.repo.full_name == github.repository
       && !startsWith(github.head_ref, 'autofix/')
