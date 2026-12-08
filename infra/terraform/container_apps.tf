@@ -15,6 +15,11 @@ locals {
   ])
 }
 
+locals {
+  # Nom d'hôte public de l'API : seule valeur acceptée par le filtrage AllowedHosts.
+  api_host = "ca-api-${local.name}.${azurerm_container_app_environment.main.default_domain}"
+}
+
 resource "azurerm_log_analytics_workspace" "main" {
   name                = "log-${local.name}"
   resource_group_name = azurerm_resource_group.main.name
@@ -207,7 +212,7 @@ resource "azurerm_container_app" "api" {
       # (appsettings.json n'autorise que localhost, ce qui bloquerait toutes les requêtes).
       env {
         name  = "AllowedHosts"
-        value = "ca-api-${local.name}.${azurerm_container_app_environment.main.default_domain}"
+        value = local.api_host
       }
       # Journalise chaque requête terminée (méthode, chemin, code HTTP) pour les alertes
       # de monitoring.tf. Aucun corps de requête ni en-tête n'est écrit.
@@ -225,18 +230,36 @@ resource "azurerm_container_app" "api" {
         transport = "HTTP"
         path      = "/health"
         port      = 8080
+        # Les sondes appellent le pod directement (Host = IP du pod par défaut) :
+        # sans ce header, AllowedHosts répondrait 400 et la révision ne serait jamais prête.
+        header {
+          name  = "Host"
+          value = local.api_host
+        }
       }
 
       readiness_probe {
         transport = "HTTP"
         path      = "/health"
         port      = 8080
+        # Les sondes appellent le pod directement (Host = IP du pod par défaut) :
+        # sans ce header, AllowedHosts répondrait 400 et la révision ne serait jamais prête.
+        header {
+          name  = "Host"
+          value = local.api_host
+        }
       }
 
       startup_probe {
         transport = "HTTP"
         path      = "/health"
         port      = 8080
+        # Les sondes appellent le pod directement (Host = IP du pod par défaut) :
+        # sans ce header, AllowedHosts répondrait 400 et la révision ne serait jamais prête.
+        header {
+          name  = "Host"
+          value = local.api_host
+        }
       }
     }
   }
