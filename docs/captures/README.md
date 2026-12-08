@@ -42,3 +42,14 @@ tableau des menaces et des attentes se trouve dans [tests-securite.md](../tests-
 [run 48173761189](https://github.com/securestack-team/clinic-booking/actions/runs/48173761189).
 Les logs confirment 47 réussites et le seul test PostgreSQL optionnel ignoré ;
 les 14 nouveaux tests sont tous exécutés. Le rouge du 1er décembre est conservé.
+
+## Agent IA et pipeline
+
+| Fichier | Ce qu'on voit |
+|---|---|
+| [`pr48-ai-triage.png`](pr48-ai-triage.png) | Le commentaire de l'agent IA sur la PR #48 : triage Gemini, Risk Score par finding |
+| [`pr50-checks-green.png`](pr50-checks-green.png) | Les 18 checks verts de la PR #50 (CI, scanners, CodeQL, agent IA) |
+
+## Déploiement, DAST et monitoring (à faire au premier déploiement)
+
+Voir la section 9 de [`../deploiement-azure.md`](../deploiement-azure.md).
