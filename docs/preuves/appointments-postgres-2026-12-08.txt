@@ -1,0 +1,30 @@
+Validation locale du 8 décembre 2026 — Abdedaym
+Source : branche test/appointments-security, commit 2f5c71ce6af3db44ba35b8560353ac94610d422c
+SDK : .NET 10.0.405 ; EF/ASP.NET 10.0.15
+Base : PostgreSQL 16, conteneur jetable distinct, port limité à 127.0.0.1
+Commande : dotnet test api/ClinicBooking.slnx --configuration Release
+CLINICBOOKING_TEST_POSTGRES fourni uniquement au processus, valeur non conservée ici.
+Source du résultat : compteurs et résultats du vrai TRX, non simulés.
+Total : 48 ; réussis : 48 ; échoués : 0 ; ignorés : 0.
+
+Cas d attaque exécutés :
+ClinicBooking.Api.Tests.Security.AppointmentSecurityTests.Create_WithInvalidInput_Returns400(invalidCase: "missing-doctor") : Passed
+ClinicBooking.Api.Tests.Security.AppointmentSecurityTests.List_WithWrongSigningKeyOrExpiredToken_Returns401(expired: False) : Passed
+ClinicBooking.Api.Tests.Security.AppointmentSecurityTests.List_WithoutToken_Returns401 : Passed
+ClinicBooking.Api.Tests.Security.AppointmentSecurityTests.Create_WithInvalidInput_Returns400(invalidCase: "unknown-doctor") : Passed
+ClinicBooking.Api.Tests.Security.AppointmentSecurityTests.List_WithWrongSigningKeyOrExpiredToken_Returns401(expired: True) : Passed
+ClinicBooking.Api.Tests.Security.AppointmentSecurityTests.Create_WithInvalidInput_Returns400(invalidCase: "past-date") : Passed
+ClinicBooking.Api.Tests.Security.AppointmentSecurityTests.Create_WithForgedPatientId_UsesTheAuthenticatedPatient : Passed
+ClinicBooking.Api.Tests.Security.AppointmentSecurityTests.List_ContainsOwnAppointmentAndNoOtherPatientsData : Passed
+ClinicBooking.Api.Tests.Security.AppointmentSecurityTests.Create_SameDoctorAndSlotTwice_Returns409AndDoesNotDuplicate : Passed
+ClinicBooking.Api.Tests.Security.AppointmentSecurityTests.Create_AsDoctor_Returns403WhilePatientCanCreate : Passed
+ClinicBooking.Api.Tests.Security.AppointmentSecurityTests.Read_AnotherPatientsAppointment_Returns404 : Passed
+ClinicBooking.Api.Tests.Security.AppointmentSecurityTests.Create_WithInvalidInput_Returns400(invalidCase: "missing-date") : Passed
+ClinicBooking.Api.Tests.Security.AppointmentSecurityTests.Cancel_AnotherPatientsAppointment_Returns404AndLeavesItUnchanged : Passed
+ClinicBooking.Api.Tests.Security.AppointmentSecurityTests.Login_SixthAttemptFromSameIp_Returns429 : Passed
+
+Concurrence PostgreSQL :
+ClinicBooking.Api.Tests.AppointmentConcurrencyPostgresTests.ConcurrentBookingsForTheSameDoctorSlot_OnlyOneIsCreated_AndCancelledSlotCanBeRebooked : Passed
+
+Le TRX brut est temporaire et non commité ; cette synthèse ne contient aucun token ni chaîne de connexion.
+Limite : moteur PostgreSQL 16 local ; ne constitue pas une preuve de déploiement Azure PostgreSQL 17.
