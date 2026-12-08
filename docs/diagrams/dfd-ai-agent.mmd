@@ -1,0 +1,31 @@
+flowchart TB
+  subgraph input["Frontière : contenu PR/scanners non fiable"]
+    sarif[("D1 SARIF : résultats, règles, messages, chemins")]
+    sources[("D2 Code PR : données uniquement")]
+  end
+  subgraph trusted["Frontière : agent Python de la base approuvée"]
+    parse["P1 Parser et normalisation"]
+    redact["P2 Exclure secrets et masquer les textes"]
+    dedup["P3 Clé déterministe ; sources conservées"]
+    context["P4 Contexte borné ; chemin sous racine"]
+    check["P5 JSON schema ; IDs attendus ; 0 à 1"]
+    score["P6 Score local ; sévérité brute conservée"]
+    output[("D3 triage.json et Markdown échappé")]
+    secret[("D4 Clé Gemini : secret GitHub")]
+  end
+  subgraph provider["Frontière : fournisseur externe Gemini"]
+    gemini["P7 generateContent ; réponse non fiable"]
+  end
+  github(["GitHub PR"])
+  sarif -->|"Lecture locale JSON ≤50 Mo par rapport"| parse
+  parse -->|"Finding structuré ; erreurs en avertissements"| redact
+  redact -->|"Données minimisées ; secrets exclus du LLM"| dedup
+  dedup -->|"45 candidats max ; lots de 15"| context
+  sources -->|"Lecture ≤1 Mo ; contexte 3 lignes ; masquage"| context
+  secret -->|"En-tête HTTPS x-goog-api-key ; jamais URL"| gemini
+  context -->|"HTTPS ; prompt et JSON de findings masqués"| gemini
+  gemini -->|"HTTPS JSON ; timeout 60 s et un nouvel essai"| check
+  check -->|"Estimations validées ou repli sans LLM"| score
+  dedup -->|"Tous les findings, même exclus du LLM"| score
+  score -->|"Priorité 0 à 10 ; secret fixe 9.5"| output
+  output -->|"HTTPS API GitHub ; commentaire avec token limité"| github
