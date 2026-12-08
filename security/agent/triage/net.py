@@ -38,5 +38,5 @@ def request_json(method: str, url: str, headers: dict, body: dict | None = None,
             return json.loads(response.read(MAX_RESPONSE_BYTES))
     except urllib.error.HTTPError as exc:
         raise HttpError(f"HTTP {exc.code}") from None
-    except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as exc:
+    except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError, RecursionError) as exc:
         raise HttpError(f"appel impossible ({type(exc).__name__})") from None

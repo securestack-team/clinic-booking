@@ -61,7 +61,8 @@ def load_reports(input_dir: Path, workspace: str = "") -> tuple[list[Finding], l
                 raise ValueError("fichier trop volumineux")
             findings.extend(parse_sarif(json.loads(path.read_text(encoding="utf-8")), workspace))
         except (OSError, ValueError, TypeError, AttributeError, KeyError, RecursionError) as exc:
-            warnings.append(f"{path.name} ignoré : {type(exc).__name__}: {exc}")
+            # Un nom de fichier ou un message d'exception peut lui aussi contenir un secret.
+            warnings.append(f"{redact(path.name)} ignoré : {type(exc).__name__}")
     return findings, warnings
 
 
@@ -124,16 +125,16 @@ def _normalize(tool: str, rule_id: str, rule: dict, result: dict, workspace: str
         message = f"Secret détecté (règle {rule_id})."
 
     return Finding(
-        tool=tool,
-        rule=rule_id,
+        tool=redact(tool),
+        rule=redact(rule_id),
         severity=_severity(category, tags, cvss, level),
         cvss=cvss,
         cwe=cwe,
-        file=file,
+        file=redact(file),
         line=line,
-        message=message[:MAX_MESSAGE_CHARS],
+        message=redact(message)[:MAX_MESSAGE_CHARS],
         category=category,
-        package=package,
+        package={key: redact(value) for key, value in package.items()} if package else None,
     )
 
 
