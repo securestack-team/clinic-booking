@@ -256,66 +256,101 @@ jobs:
           RUN_SANDBOX_DOCKER_TESTS: "1"
         run: python3 -m unittest
 
-  auto-remediation:
-    name: Auto-remediation
+  remediation-propose:
+    name: Remediation propose (no secrets)
     needs: [ai-triage, remediation-tests]
-    # Ni secrets ni correctifs automatiques sur les forks ou les PR du bot.
     if: >-
       always() && github.event_name == 'pull_request'
       && needs.ai-triage.result == 'success'
       && needs.remediation-tests.result == 'success'
-      && !startsWith(github.head_ref, 'autofix/')
       && github.event.pull_request.head.repo.full_name == github.repository
+      && !startsWith(github.head_ref, 'autofix/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      ready: ${{ steps.contract.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Vérifier que le contrat existe dans la base approuvée
+        id: contract
+        run: |
+          if test -f security/remediation/remediation/exchange.py; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::Contrat absent de la base approuvée : aucune publication avant revue et fusion humaine.'
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.contract.outputs.ready == 'true'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr-source
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.contract.outputs.ready == 'true'
+        with:
+          name: triage
+          path: reports
+      - name: Calculer et valider le patch dans les outils isolés
+        if: steps.contract.outputs.ready == 'true'
+        env:
+          PYTHONPATH: security/remediation
+          TARGET_REPO: ${{ github.repository }}
+          TARGET_PR: ${{ github.event.pull_request.number }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha }}
+        run: >-
+          python3 -m remediation.exchange propose --repo-root pr-source
+          --repository "$TARGET_REPO" --pr-number "$TARGET_PR" --head-sha "$TARGET_SHA"
+          --triage reports/triage.json --output proposal
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: steps.contract.outputs.ready == 'true'
+        with:
+          name: remediation-proposal
+          path: |
+            proposal/proposal.json
+            proposal/*.patch
+          if-no-files-found: error
+
+  remediation-open-pr:
+    name: Remediation publish (no project execution)
+    needs: remediation-propose
+    if: >-
+      needs.remediation-propose.result == 'success'
+      && needs.remediation-propose.outputs.ready == 'true'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && !startsWith(github.head_ref, 'autofix/')
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
     steps:
-      # Comme pour l'agent : le code du bot vient de la base approuvée, jamais de la PR.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
-      # Le code de la PR est le dépôt à corriger : le bot y crée sa branche autofix/ et la pousse.
-      # Les PR de forks sont exclues plus haut, donc seul un membre de l'équipe peut déclencher ce job.
-      - name: Récupérer la branche de la PR à corriger
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr-source
-          fetch-depth: 0
-          token: ${{ secrets.AUTOFIX_TOKEN || github.token }}
-      - name: Vérifier que l'isolation est déjà dans la base approuvée
-        id: sandbox
-        run: |
-          if test -f security/remediation/remediation/sandbox.py; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Publication désactivée : fusionner d'abord le bac à sable dans main. Aucun outil de la PR ne sera exécuté sur l'hôte."
-          fi
-      - name: Télécharger le triage
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: triage
-          path: reports
-      - name: Tests de la remédiation
-        working-directory: security/remediation
-        run: python3 -m unittest
-      - name: Proposer les correctifs
-        if: steps.sandbox.outputs.ready == 'true'
+          name: remediation-proposal
+          path: proposal
+      - name: Vérifier le patch et publier par API sans exécuter le projet
         env:
+          PYTHONPATH: security/remediation
           GITHUB_TOKEN: ${{ github.token }}
           AUTOFIX_TOKEN: ${{ secrets.AUTOFIX_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PYTHONPATH: security/remediation
-        run: python3 -m remediation --triage reports/triage.json --repo-root pr-source --output reports --apply --sandbox-tools
-      - name: Publier le rapport de remédiation
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: remediation
-          path: |
-            reports/remediation.json
-            reports/remediation.md
-          if-no-files-found: warn
+          TARGET_REPO: ${{ github.repository }}
+          TARGET_PR: ${{ github.event.pull_request.number }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha }}
+        run: >-
+          python3 -m remediation.exchange publish --repo-root pr-source
+          --repository "$TARGET_REPO" --pr-number "$TARGET_PR" --head-sha "$TARGET_SHA"
+          --bundle proposal/proposal.json

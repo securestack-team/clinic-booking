@@ -76,7 +76,7 @@ def docker_command(program: str, args: list[str], source: Path, relative_cwd: st
         "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges",
         "--pids-limit=256", "--memory=2g", "--cpus=2",
         "--network=bridge", "--tmpfs", "/tmp:rw,nosuid,nodev,size=1g",
-        "--mount", f"type=bind,source={source},target=/workspace",
+        "--volume", f"{source}:/workspace:Z",
         "--workdir", "/workspace/" + relative_cwd,
         "--env", "HOME=/tmp", "--env", "DOTNET_CLI_HOME=/tmp/dotnet",
         "--env", "NUGET_PACKAGES=/tmp/nuget", "--env", "npm_config_cache=/tmp/npm",

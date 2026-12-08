@@ -137,49 +137,27 @@ Les correctifs v1 passent avant les patchs v2, et la limite de PR par exécution
 - Un commentaire de synthèse sur la PR analysée, mis à jour à chaque exécution.
 - `reports/remediation.json` et `reports/remediation.md`.
 
-## Intégration dans la pipeline
+## Intégration dans la pipeline : deux jobs
 
-Le job se trouve dans [security.yml](../../.github/workflows/security.yml).
-Il conserve le code du bot au commit de base approuvé et traite `pr-source/` comme
-le dépôt à corriger. Les tests du nouveau code de la PR tournent séparément dans
-`remediation-tests`, avec `contents: read`, sans secrets ni credentials persistés.
+La révision de #39 remplace le job privilégié monolithique par :
 
-Le job privilégié attend le succès du triage et des tests de remédiation. Il refuse
-les forks et les branches `autofix/`. La publication utilise `--sandbox-tools` :
+1. `remediation-propose` : `contents: read`, aucun secret, checkouts sans credentials persistés. Le module vient de la base approuvée ; les outils dotnet/npm restent dans Docker sans credential, socket ni `.git` du runner. Le résultat est `proposal.json` et les patchs associés.
+2. `remediation-open-pr` : écriture GitHub uniquement. Aucune compilation, aucun `restore`, aucun import du code de PR. Le consommateur vérifie dépôt, numéro de PR, head SHA, empreinte des fichiers, chemins, tailles, absence de liens et correspondance exacte du patch avant toute mutation API.
 
-- `dotnet` et `npm` sont lancés dans des conteneurs sans les variables ou fichiers
-  d'identification du runner, sans `.git`, sans socket Docker ni espace PID de l'hôte ;
-- seule une copie du dépôt de travail est montée, avec un utilisateur non-root sur
-  les runners Ubuntu, rootfs en lecture seule, capabilities retirées et ressources limitées ;
-- seuls les changements de dépendances autorisés reviennent après validation complète ;
-  liens, fichiers spéciaux, suppressions et modifications hors périmètre sont refusés ;
-- les caches/builds sont jetables ; le réseau du conteneur reste nécessaire pour les
-  paquets publics, mais aucun secret de feed privé ne lui est transmis ;
-- Docker absent, timeout ou échec de contrôle : pas de PR et jamais de build sur l'hôte.
+Le contrat v1 de cette frontière prend volontairement en charge **NuGet avec lockfile et graphe transitif inchangé**. Seuls la version du paquet ciblé dans les `.csproj`/`.props` voisins et son entrée de lockfile peuvent changer. Un ajout de Target MSBuild, un fichier `.github/workflows/x.yml`, `/infra`, une traversée de chemin, un nouveau fichier, une suppression ou un changement d'un autre paquet sont refusés. Les graphes plus complexes et les patchs de code v2 restent en correction humaine tant qu'un contrat aussi strict n'est pas défini pour eux.
 
-Le bot peut toujours utiliser Gemini sur l'hôte pour préparer un patch, puis compiler
-ce patch dans le conteneur. Les secrets Gemini et GitHub ne sont pas transmis au build.
-Cela ne prouve pas qu'un patch est correct : scans et revue humaine restent nécessaires.
+Les propositions sont toujours considérées non fiables, même si le producteur a réussi. Les sorties sont bornées (1 Mo de bundle, 200 Ko de patch, 100 Ko par fichier, huit fichiers et trois PR maximum). La publication refait la vérification du head via l'API, construit blobs/arbre/commit sans appliquer de patch exécutable et ouvre une PR **draft** ciblant la branche analysée. Aucun merge ni approbation automatique.
 
-**Première intégration :** tant que `sandbox.py` n'existe pas dans le commit de base
-approuvé, le job émet une notice et ne publie aucun correctif. Il ne récupère jamais ce
-module depuis la PR pour l'exécuter avec des secrets. Les tests du module proposé
-peuvent quand même passer dans le job en lecture seule. Après la fusion, une nouvelle
-PR basée sur cette version de `main` peut utiliser le bot isolé.
+**Bootstrap :** tant que `exchange.py` n'est pas dans le commit de base approuvé, la proposition émet une notice et la publication est ignorée. Le nouveau code est testé dans le job en lecture seule, mais ne s'auto-exécute jamais avec des credentials avant la revue et la fusion humaines. Cette protection n'est pas retirée pour obtenir une capture.
 
-### Vérifier l'isolation
+### Validation de la frontière
 
 ```bash
 cd security/remediation
-python3 -m unittest
-# Test Docker réel avec une image de sonde locale construite depuis Alpine :
-RUN_SANDBOX_DOCKER_TESTS=1 python3 -m unittest tests.test_sandbox.DockerBoundaryTest -v
+RUN_SANDBOX_DOCKER_TESTS=1 python3 -m unittest discover -s tests -t .
 ```
 
-Le test Docker utilise uniquement de faux marqueurs et vérifie qu'un processus de
-build ne voit ni les credentials du runner, ni `.git`, ni le socket Docker ; il vérifie
-également le retour d'un lockfile. Les tests unitaires couvrent le refus des fichiers
-hors périmètre/liens et l'absence de PR lorsqu'un outil isolé échoue.
+92 tests réussissent localement, sans test ignoré, dont une sonde Docker réelle avec faux marqueurs de publication/LLM, fichier `.git` et socket inaccessibles, rootfs en lecture seule et retour d'un lockfile. Quatorze nouveaux tests ciblent le contrat d'artefact, l'injection MSBuild/workflow, la base obsolète, les liens, la taille, les changements hors cible et la publication simulée sans aucun processus ni merge. La publication réelle et ses liens sont consignés séparément après son exécution ; ces tests ne prétendent pas la remplacer.
 
 ### Le token : point important
 
