@@ -17,7 +17,7 @@ namespace ClinicBooking.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -117,6 +117,11 @@ namespace ClinicBooking.Api.Migrations
                     b.HasIndex("PatientId");
 
                     b.HasIndex("ScheduledAt");
+
+                    b.HasIndex("DoctorId", "ScheduledAt")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Appointments_DoctorId_ScheduledAt_Active")
+                        .HasFilter("\"Status\" <> 'Cancelled'");
 
                     b.ToTable("Appointments");
                 });

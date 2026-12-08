@@ -151,6 +151,19 @@ public sealed class BaselineSecurityTests : IClassFixture<TestApplicationFactory
         Assert.False(preflightResponse.Headers.Contains("Access-Control-Allow-Origin"));
     }
 
+    [Fact]
+    public async Task CrossOriginRequest_FromConfiguredSite_IsAllowed()
+    {
+        using var client = _factory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/ping");
+        request.Headers.Add("Origin", "http://localhost:5173");
+
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("http://localhost:5173", response.Headers.GetValues("Access-Control-Allow-Origin").Single());
+    }
+
     /// <summary>
     /// Ajoute, pour ce test seulement, une route qui lève une exception. Elle est placée
     /// après le pipeline de l'API, donc à l'intérieur de son UseExceptionHandler.

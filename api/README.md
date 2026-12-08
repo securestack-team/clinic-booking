@@ -35,6 +35,39 @@ dotnet user-secrets set "Jwt:Audience" "ClinicBooking.Clients" --project src/Cli
 
 En conteneur, utilisez `Jwt__Key`, `Jwt__Issuer` et `Jwt__Audience`.
 
+## Authentification, rendez-vous et configuration
+
+Les comptes créés par `/api/auth/register` reçoivent toujours le rôle `Patient`.
+Les routes `/api/appointments` exigent un JWT Bearer. Les patients ne voient que
+leurs rendez-vous, les médecins ceux qui leur sont attribués et les administrateurs
+peuvent les consulter tous. Une ressource qui appartient à quelqu'un d'autre renvoie
+404 afin de ne pas révéler son existence. Les réponses utilisent des DTOs.
+
+| Méthode | Route | Accès |
+|---|---|---|
+| `POST` | `/api/auth/register` | public, limité par IP |
+| `POST` | `/api/auth/login` | public, limité par IP |
+| `GET` | `/api/doctors` | utilisateur connecté |
+| `GET` | `/api/appointments` | patient, médecin ou administrateur |
+| `GET` | `/api/appointments/{id}` | propriétaire ou administrateur |
+| `POST` | `/api/appointments` | patient; créneau occupé → 409 |
+| `DELETE` | `/api/appointments/{id}` | patient propriétaire, médecin concerné ou administrateur |
+
+Les limites d'authentification se règlent avec `RateLimiting__Auth__PermitLimit`
+(5 par défaut) et `RateLimiting__Auth__WindowSeconds` (60 secondes). CORS autorise
+uniquement les origines dans `Cors__AllowedOrigins__0`, réglée par défaut à
+`http://localhost:5173` dans Docker Compose.
+
+Pour créer les deux comptes médecins de démonstration, définissez
+`SEED_ENABLED=true` et un mot de passe conforme à la politique Identity dans
+`SEED_DOCTOR_PASSWORD` dans le fichier `.env` local. Les comptes sont
+`doctor1@clinic.local` et `doctor2@clinic.local`. Aucun mot de passe n'est codé
+dans l'application. Si une adresse réservée existe déjà sans le rôle `Doctor`, le
+démarrage échoue plutôt que d'élever silencieusement ce compte.
+
+Les tests d'intégration remplacent PostgreSQL par EF Core InMemory et utilisent une
+clé JWT propre aux tests. Ne réutilisez jamais de secrets de production dans les tests.
+
 Pour créer ou appliquer les migrations :
 
 ```bash
@@ -128,3 +161,20 @@ compose). Résultats attendus (vérifiés le 3 novembre 2026) :
 
 Les mêmes cas sont couverts automatiquement par `tests/ClinicBooking.Api.Tests/Security/AuthTests.cs`
 (base EF Core en mémoire).
+
+## Concurrence des réservations PostgreSQL
+
+La base protège le créneau avec un index unique partiel sur médecin/date pour les statuts
+actifs. Le test concurrent réel utilise un schéma temporaire dédié dans une base PostgreSQL
+jetable et le supprime à la fin. L'utilisateur PostgreSQL doit pouvoir créer et supprimer
+des schémas :
+
+```bash
+export CLINICBOOKING_TEST_POSTGRES='Host=localhost;Port=5432;Database=clinic_booking_test;Username=postgres;Password=...'
+dotnet test tests/ClinicBooking.Api.Tests/ClinicBooking.Api.Tests.csproj \
+  --filter FullyQualifiedName~AppointmentConcurrencyPostgresTests
+```
+
+Sans cette variable, xUnit marque uniquement ce test d'intégration comme ignoré. Il vérifie
+deux réservations simultanées (une réponse 201 et une 409), l'unicité persistée et la
+possibilité de réserver le créneau après annulation.

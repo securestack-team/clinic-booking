@@ -32,6 +32,10 @@ public sealed class ClinicBookingDbContext(DbContextOptions<ClinicBookingDbConte
             entity.HasIndex(appointment => appointment.PatientId);
             entity.HasIndex(appointment => appointment.DoctorId);
             entity.HasIndex(appointment => appointment.ScheduledAt);
+            entity.HasIndex(appointment => new { appointment.DoctorId, appointment.ScheduledAt })
+                .IsUnique()
+                .HasFilter("\"Status\" <> 'Cancelled'")
+                .HasDatabaseName(Appointment.ActiveDoctorSlotIndex);
         });
     }
 }

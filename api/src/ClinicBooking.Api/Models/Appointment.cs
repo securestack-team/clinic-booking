@@ -2,6 +2,8 @@ namespace ClinicBooking.Api.Models;
 
 public sealed class Appointment
 {
+    public const string ActiveDoctorSlotIndex = "UX_Appointments_DoctorId_ScheduledAt_Active";
+
     public Guid Id { get; set; }
 
     public required string PatientId { get; set; }
