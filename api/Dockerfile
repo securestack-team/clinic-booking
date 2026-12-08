@@ -1,6 +1,6 @@
 # Image de l'API : build avec le SDK, exécution sur une image minimale sans shell et non-root.
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY src/ClinicBooking.Api/ClinicBooking.Api.csproj src/ClinicBooking.Api/
 RUN dotnet restore src/ClinicBooking.Api/ClinicBooking.Api.csproj
