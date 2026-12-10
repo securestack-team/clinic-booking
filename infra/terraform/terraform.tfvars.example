@@ -1,0 +1,7 @@
+# Copier en terraform.tfvars (ignoré par git) ou utiliser des variables d'environnement.
+# Les secrets se passent plutôt par l'environnement, jamais dans un fichier commité :
+#   export TF_VAR_postgres_admin_password='...'   (16-64 caractères : A-Z a-z 0-9 _ . -)
+#   export TF_VAR_jwt_key='...'                   (32 caractères minimum)
+
+budget_alert_emails = ["student@example.com"]
+budget_amount       = 30
