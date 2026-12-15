@@ -1,0 +1,758 @@
+{
+  "audit_date": "2026-12-08",
+  "main_sha": "227a17c6865243d74661ed24051afab40a63031d",
+  "demo_head_sha": "7b6cb8a363125afed220a63255d694d9b4767b38",
+  "demo_merge_sha_in_triage": "a73e56d543eedd112007ad9137a156e1310799ca",
+  "demo_run": "https://github.com/securestack-team/clinic-booking/actions/runs/46055745610",
+  "demo_run_created_at": "2026-11-27T19:18:20Z",
+  "demo_run_attempt": 2,
+  "llm": {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "used": true,
+    "triaged": 6,
+    "error": null
+  },
+  "summary": {
+    "raw_findings": 8,
+    "findings": 8,
+    "max_risk_score": 9.5,
+    "by_risk_level": {
+      "critical": 2,
+      "high": 0,
+      "medium": 3,
+      "low": 3
+    },
+    "warnings": []
+  },
+  "scored_findings": [
+    {
+      "rules": [
+        "generic.secrets.security.detected-generic-api-key.detected-generic-api-key"
+      ],
+      "tools": [
+        "Semgrep OSS"
+      ],
+      "severity": "critical",
+      "file": "api/src/ClinicBooking.Api/appsettings.Demo.json",
+      "line": 4,
+      "cwe": [
+        "CWE-798"
+      ],
+      "risk_score": 9.5,
+      "exposure": 1.0,
+      "confidence": 1.0,
+      "exploitability": null,
+      "false_positive_probability": null,
+      "llm_triaged": false,
+      "occurrences": 1
+    },
+    {
+      "rules": [
+        "generic.secrets.security.detected-generic-api-key.detected-generic-api-key"
+      ],
+      "tools": [
+        "Semgrep OSS"
+      ],
+      "severity": "critical",
+      "file": "docs/vulnerable-demo.md",
+      "line": 30,
+      "cwe": [
+        "CWE-798"
+      ],
+      "risk_score": 9.5,
+      "exposure": 1.0,
+      "confidence": 1.0,
+      "exploitability": null,
+      "false_positive_probability": null,
+      "llm_triaged": false,
+      "occurrences": 1
+    },
+    {
+      "rules": [
+        "dockerfile.security.last-user-is-root.last-user-is-root"
+      ],
+      "tools": [
+        "Semgrep OSS"
+      ],
+      "severity": "high",
+      "file": "api/Dockerfile",
+      "line": 17,
+      "cwe": [
+        "CWE-269"
+      ],
+      "risk_score": 6.8,
+      "exposure": 0.85,
+      "confidence": 1.0,
+      "exploitability": 0.7,
+      "false_positive_probability": 0.0,
+      "llm_triaged": true,
+      "occurrences": 1
+    },
+    {
+      "rules": [
+        "DS-0002"
+      ],
+      "tools": [
+        "Trivy"
+      ],
+      "severity": "high",
+      "file": "api/Dockerfile",
+      "line": 17,
+      "cwe": [],
+      "risk_score": 6.8,
+      "exposure": 0.85,
+      "confidence": 1.0,
+      "exploitability": 0.7,
+      "false_positive_probability": 0.0,
+      "llm_triaged": true,
+      "occurrences": 1
+    },
+    {
+      "rules": [
+        "DL3002"
+      ],
+      "tools": [
+        "Hadolint"
+      ],
+      "severity": "medium",
+      "file": "api/Dockerfile",
+      "line": 17,
+      "cwe": [],
+      "risk_score": 4.7,
+      "exposure": 0.85,
+      "confidence": 1.0,
+      "exploitability": 0.7,
+      "false_positive_probability": 0.0,
+      "llm_triaged": true,
+      "occurrences": 1
+    },
+    {
+      "rules": [
+        "package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown"
+      ],
+      "tools": [
+        "Semgrep OSS"
+      ],
+      "severity": "medium",
+      "file": ".github/dependabot.yml",
+      "line": 5,
+      "cwe": [
+        "CWE-829"
+      ],
+      "risk_score": 2.9,
+      "exposure": 0.59,
+      "confidence": 0.9,
+      "exploitability": 0.3,
+      "false_positive_probability": 0.1,
+      "llm_triaged": true,
+      "occurrences": 1
+    },
+    {
+      "rules": [
+        "package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown"
+      ],
+      "tools": [
+        "Semgrep OSS"
+      ],
+      "severity": "medium",
+      "file": ".github/dependabot.yml",
+      "line": 15,
+      "cwe": [
+        "CWE-829"
+      ],
+      "risk_score": 2.9,
+      "exposure": 0.59,
+      "confidence": 0.9,
+      "exploitability": 0.3,
+      "false_positive_probability": 0.1,
+      "llm_triaged": true,
+      "occurrences": 1
+    },
+    {
+      "rules": [
+        "DS-0026"
+      ],
+      "tools": [
+        "Trivy"
+      ],
+      "severity": "low",
+      "file": "api/Dockerfile",
+      "line": 1,
+      "cwe": [],
+      "risk_score": 1.1,
+      "exposure": 0.6,
+      "confidence": 0.9,
+      "exploitability": 0.2,
+      "false_positive_probability": 0.1,
+      "llm_triaged": true,
+      "occurrences": 1
+    }
+  ],
+  "demo_replayed_without_llm": {
+    "raw": 8,
+    "deduplicated": 8,
+    "warnings": [],
+    "findings": [
+      {
+        "rules": [
+          "DL3002"
+        ],
+        "tools": [
+          "Hadolint"
+        ],
+        "severity": "medium",
+        "file": "api/Dockerfile",
+        "line": 17,
+        "cwe": [],
+        "risk_without_llm": 5.5
+      },
+      {
+        "rules": [
+          "package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown"
+        ],
+        "tools": [
+          "Semgrep OSS"
+        ],
+        "severity": "medium",
+        "file": ".github/dependabot.yml",
+        "line": 5,
+        "cwe": [
+          "CWE-829"
+        ],
+        "risk_without_llm": 5.0
+      },
+      {
+        "rules": [
+          "package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown"
+        ],
+        "tools": [
+          "Semgrep OSS"
+        ],
+        "severity": "medium",
+        "file": ".github/dependabot.yml",
+        "line": 15,
+        "cwe": [
+          "CWE-829"
+        ],
+        "risk_without_llm": 5.0
+      },
+      {
+        "rules": [
+          "dockerfile.security.last-user-is-root.last-user-is-root"
+        ],
+        "tools": [
+          "Semgrep OSS"
+        ],
+        "severity": "high",
+        "file": "api/Dockerfile",
+        "line": 17,
+        "cwe": [
+          "CWE-269"
+        ],
+        "risk_without_llm": 8.0
+      },
+      {
+        "rules": [
+          "generic.secrets.security.detected-generic-api-key.detected-generic-api-key"
+        ],
+        "tools": [
+          "Semgrep OSS"
+        ],
+        "severity": "critical",
+        "file": "api/src/ClinicBooking.Api/appsettings.Demo.json",
+        "line": 4,
+        "cwe": [
+          "CWE-798"
+        ],
+        "risk_without_llm": 9.5
+      },
+      {
+        "rules": [
+          "generic.secrets.security.detected-generic-api-key.detected-generic-api-key"
+        ],
+        "tools": [
+          "Semgrep OSS"
+        ],
+        "severity": "critical",
+        "file": "docs/vulnerable-demo.md",
+        "line": 30,
+        "cwe": [
+          "CWE-798"
+        ],
+        "risk_without_llm": 9.5
+      },
+      {
+        "rules": [
+          "DS-0002"
+        ],
+        "tools": [
+          "Trivy"
+        ],
+        "severity": "high",
+        "file": "api/Dockerfile",
+        "line": 17,
+        "cwe": [],
+        "risk_without_llm": 8.0
+      },
+      {
+        "rules": [
+          "DS-0026"
+        ],
+        "tools": [
+          "Trivy"
+        ],
+        "severity": "low",
+        "file": "api/Dockerfile",
+        "line": 1,
+        "cwe": [],
+        "risk_without_llm": 2.0
+      }
+    ]
+  },
+  "main": {
+    "raw": 10,
+    "deduplicated": 10,
+    "warnings": [],
+    "findings": [
+      {
+        "rules": [
+          "package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown"
+        ],
+        "tools": [
+          "Semgrep OSS"
+        ],
+        "severity": "medium",
+        "file": ".github/dependabot.yml",
+        "line": 5,
+        "cwe": [
+          "CWE-829"
+        ],
+        "risk_without_llm": 5.0
+      },
+      {
+        "rules": [
+          "package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown"
+        ],
+        "tools": [
+          "Semgrep OSS"
+        ],
+        "severity": "medium",
+        "file": ".github/dependabot.yml",
+        "line": 15,
+        "cwe": [
+          "CWE-829"
+        ],
+        "risk_without_llm": 5.0
+      },
+      {
+        "rules": [
+          "generic.nginx.security.header-redefinition.header-redefinition"
+        ],
+        "tools": [
+          "Semgrep OSS"
+        ],
+        "severity": "medium",
+        "file": "web/nginx.conf",
+        "line": 18,
+        "cwe": [
+          "CWE-16"
+        ],
+        "risk_without_llm": 5.0
+      },
+      {
+        "rules": [
+          "generic.nginx.security.header-redefinition.header-redefinition"
+        ],
+        "tools": [
+          "Semgrep OSS"
+        ],
+        "severity": "medium",
+        "file": "web/nginx.conf",
+        "line": 19,
+        "cwe": [
+          "CWE-16"
+        ],
+        "risk_without_llm": 5.0
+      },
+      {
+        "rules": [
+          "generic.nginx.security.header-redefinition.header-redefinition"
+        ],
+        "tools": [
+          "Semgrep OSS"
+        ],
+        "severity": "medium",
+        "file": "web/nginx.conf",
+        "line": 20,
+        "cwe": [
+          "CWE-16"
+        ],
+        "risk_without_llm": 5.0
+      },
+      {
+        "rules": [
+          "generic.nginx.security.header-redefinition.header-redefinition"
+        ],
+        "tools": [
+          "Semgrep OSS"
+        ],
+        "severity": "medium",
+        "file": "web/nginx.conf",
+        "line": 21,
+        "cwe": [
+          "CWE-16"
+        ],
+        "risk_without_llm": 5.0
+      },
+      {
+        "rules": [
+          "generic.nginx.security.header-redefinition.header-redefinition"
+        ],
+        "tools": [
+          "Semgrep OSS"
+        ],
+        "severity": "medium",
+        "file": "web/nginx.conf",
+        "line": 22,
+        "cwe": [
+          "CWE-16"
+        ],
+        "risk_without_llm": 5.0
+      },
+      {
+        "rules": [
+          "CVE-2026-118764"
+        ],
+        "tools": [
+          "Trivy"
+        ],
+        "severity": "medium",
+        "file": "mobile/package-lock.json",
+        "line": 4685,
+        "cwe": [],
+        "risk_without_llm": 5.0
+      },
+      {
+        "rules": [
+          "DS-0026"
+        ],
+        "tools": [
+          "Trivy"
+        ],
+        "severity": "low",
+        "file": "api/Dockerfile",
+        "line": 1,
+        "cwe": [],
+        "risk_without_llm": 2.0
+      },
+      {
+        "rules": [
+          "DS-0026"
+        ],
+        "tools": [
+          "Trivy"
+        ],
+        "severity": "low",
+        "file": "web/Dockerfile",
+        "line": 1,
+        "cwe": [],
+        "risk_without_llm": 1.8
+      }
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "sarif-checkov/checkov.sarif",
+      "sha256": "35118c7b64089cdd9714fff42ca836d53f7895940d104f1ea0331d0ae4e7f908",
+      "bytes": 18065
+    },
+    {
+      "path": "sarif-codeql-actions/actions.sarif",
+      "sha256": "e90e887d11b89efec21e84d68e0be8efd156dfe450c7831c70a618c5ea2b9610",
+      "bytes": 167675
+    },
+    {
+      "path": "sarif-codeql-csharp/csharp.sarif",
+      "sha256": "0876ad59bb01e76721e6296bd083ab2eb3b074a493986be5b7fa6986c33299a7",
+      "bytes": 1395291
+    },
+    {
+      "path": "sarif-gitleaks/gitleaks.sarif",
+      "sha256": "584cd83dfa44420f9476f34127486161374ffc53bbb24700444e43d8e202cd68",
+      "bytes": 48983
+    },
+    {
+      "path": "sarif-hadolint/hadolint.sarif",
+      "sha256": "fd72987009bfdfbcfb21ade00f40103d0ec3c2b7e4c4e90133940b50e6dc3763",
+      "bytes": 638
+    },
+    {
+      "path": "sarif-semgrep/semgrep.sarif",
+      "sha256": "b47c499dd79a0103d188434fb7b3ec7afda7000fbacdc9172c1d6bb989891cfa",
+      "bytes": 2116310
+    },
+    {
+      "path": "sarif-trivy/trivy.sarif",
+      "sha256": "114bc711fefe27f91954c691bd9655a8c7dfb9770f189b58862b4569d7f7581c",
+      "bytes": 5997
+    },
+    {
+      "path": "triage/triage.json",
+      "sha256": "53267399689905345c299cb46a2be163813409018c9754630b8941904ed2a911",
+      "bytes": 8707
+    },
+    {
+      "path": "triage/triage.md",
+      "sha256": "83bb8f235af8af5eb106f24344e79b4cc45eee5044706474f89ac279d7c203ec",
+      "bytes": 5096
+    }
+  ],
+  "demo_jobs": [
+    {
+      "id": 140741161230,
+      "name": "Detect languages",
+      "conclusion": "success",
+      "html_url": "https://github.com/securestack-team/clinic-booking/actions/runs/46055745610/job/140741161230",
+      "started_at": "2026-11-27T21:14:41Z",
+      "completed_at": "2026-11-27T21:14:44Z"
+    },
+    {
+      "id": 140741161585,
+      "name": "Checkov (IaC)",
+      "conclusion": "success",
+      "html_url": "https://github.com/securestack-team/clinic-booking/actions/runs/46055745610/job/140741161585",
+      "started_at": "2026-11-27T21:14:42Z",
+      "completed_at": "2026-11-27T21:15:05Z"
+    },
+    {
+      "id": 140741161603,
+      "name": "Gitleaks (secrets)",
+      "conclusion": "success",
+      "html_url": "https://github.com/securestack-team/clinic-booking/actions/runs/46055745610/job/140741161603",
+      "started_at": "2026-11-27T21:14:42Z",
+      "completed_at": "2026-11-27T21:15:00Z"
+    },
+    {
+      "id": 140741161621,
+      "name": "Trivy (dependencies & config)",
+      "conclusion": "failure",
+      "html_url": "https://github.com/securestack-team/clinic-booking/actions/runs/46055745610/job/140741161621",
+      "started_at": "2026-11-27T21:14:42Z",
+      "completed_at": "2026-11-27T21:15:17Z"
+    },
+    {
+      "id": 140741161651,
+      "name": "Semgrep (SAST)",
+      "conclusion": "success",
+      "html_url": "https://github.com/securestack-team/clinic-booking/actions/runs/46055745610/job/140741161651",
+      "started_at": "2026-11-27T21:14:42Z",
+      "completed_at": "2026-11-27T21:15:17Z"
+    },
+    {
+      "id": 140741161659,
+      "name": "Hadolint (Dockerfile)",
+      "conclusion": "success",
+      "html_url": "https://github.com/securestack-team/clinic-booking/actions/runs/46055745610/job/140741161659",
+      "started_at": "2026-11-27T21:14:42Z",
+      "completed_at": "2026-11-27T21:14:58Z"
+    },
+    {
+      "id": 140741193082,
+      "name": "CodeQL (csharp)",
+      "conclusion": "success",
+      "html_url": "https://github.com/securestack-team/clinic-booking/actions/runs/46055745610/job/140741193082",
+      "started_at": "2026-11-27T21:14:47Z",
+      "completed_at": "2026-11-27T21:16:57Z"
+    },
+    {
+      "id": 140741193084,
+      "name": "CodeQL (actions)",
+      "conclusion": "success",
+      "html_url": "https://github.com/securestack-team/clinic-booking/actions/runs/46055745610/job/140741193084",
+      "started_at": "2026-11-27T21:14:47Z",
+      "completed_at": "2026-11-27T21:15:30Z"
+    },
+    {
+      "id": 140741193160,
+      "name": "CodeQL (javascript-typescript)",
+      "conclusion": "success",
+      "html_url": "https://github.com/securestack-team/clinic-booking/actions/runs/46055745610/job/140741193160",
+      "started_at": "2026-11-27T21:14:47Z",
+      "completed_at": "2026-11-27T21:14:51Z"
+    },
+    {
+      "id": 140742007487,
+      "name": "AI Security Agent",
+      "conclusion": "success",
+      "html_url": "https://github.com/securestack-team/clinic-booking/actions/runs/46055745610/job/140742007487",
+      "started_at": "2026-11-27T21:17:00Z",
+      "completed_at": "2026-11-27T21:17:13Z"
+    }
+  ],
+  "ruleset": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "required_reviewers": [],
+        "require_code_owner_review": false,
+        "dismissal_restriction": {
+          "enabled": false,
+          "allowed_actors": []
+        },
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": true,
+        "require_extra_approval_for_unattributed_changes": true,
+        "allowed_merge_methods": [
+          "squash",
+          "merge"
+        ]
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [
+          {
+            "context": "Gitleaks (secrets)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Trivy (dependencies & config)",
+            "integration_id": 15368
+          },
+          {
+            "context": "CodeQL (actions)",
+            "integration_id": 15368
+          },
+          {
+            "context": "CodeQL (csharp)",
+            "integration_id": 15368
+          },
+          {
+            "context": "CodeQL (javascript-typescript)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Build & Test (.NET)",
+            "integration_id": 15368
+          }
+        ]
+      }
+    },
+    {
+      "type": "code_scanning",
+      "parameters": {
+        "code_scanning_tools": [
+          {
+            "tool": "CodeQL",
+            "security_alerts_threshold": "high_or_higher",
+            "alerts_threshold": "errors"
+          }
+        ]
+      }
+    }
+  ],
+  "pull_requests": [
+    {
+      "headRefName": "feature/mobile",
+      "headRefOid": "fd343f0eb58f14a13fde2e2073972e184ae7f801",
+      "isDraft": false,
+      "mergedAt": "2026-12-02T00:46:35Z",
+      "number": 52,
+      "state": "MERGED",
+      "title": "feat: add secure patient appointments mobile app",
+      "url": "https://github.com/securestack-team/clinic-booking/pull/52"
+    },
+    {
+      "headRefName": "feature/appointments",
+      "headRefOid": "ac0fee795c07573edecd6e16432f230fde68de6b",
+      "isDraft": false,
+      "mergedAt": "2026-12-02T00:39:15Z",
+      "number": 51,
+      "state": "MERGED",
+      "title": "feat: secure appointment endpoints and API configuration",
+      "url": "https://github.com/securestack-team/clinic-booking/pull/51"
+    },
+    {
+      "headRefName": "ci/deploy-azure",
+      "headRefOid": "92e4136e45cb77a159bbc1607e47e5ee94a84c28",
+      "isDraft": false,
+      "mergedAt": null,
+      "number": 50,
+      "state": "OPEN",
+      "title": "ci: add Azure Container Apps staging deploy workflow with OIDC",
+      "url": "https://github.com/securestack-team/clinic-booking/pull/50"
+    },
+    {
+      "headRefName": "infra/container-apps",
+      "headRefOid": "bd3102def78622f3c270b25abfa3c1ec6f54d62a",
+      "isDraft": false,
+      "mergedAt": null,
+      "number": 49,
+      "state": "OPEN",
+      "title": "infra: add Container Apps, private PostgreSQL and budget alert",
+      "url": "https://github.com/securestack-team/clinic-booking/pull/49"
+    },
+    {
+      "headRefName": "feature/web-login",
+      "headRefOid": "98d5404622293cf09b8ed30efd3aebb7dde8eb43",
+      "isDraft": false,
+      "mergedAt": "2026-12-01T22:49:46Z",
+      "number": 48,
+      "state": "MERGED",
+      "title": "feat: add React web client with login and appointments",
+      "url": "https://github.com/securestack-team/clinic-booking/pull/48"
+    },
+    {
+      "headRefName": "test/appointments-security",
+      "headRefOid": "ccc25f312ed5d5810482a23134f2bec0c5dafa11",
+      "isDraft": true,
+      "mergedAt": null,
+      "number": 47,
+      "state": "OPEN",
+      "title": "test: add BOLA, 401 and 429 tests for appointments",
+      "url": "https://github.com/securestack-team/clinic-booking/pull/47"
+    },
+    {
+      "headRefName": "vulnerable-demo",
+      "headRefOid": "7b6cb8a363125afed220a63255d694d9b4767b38",
+      "isDraft": true,
+      "mergedAt": null,
+      "number": 46,
+      "state": "OPEN",
+      "title": "demo: intentionally vulnerable branch (do not merge)",
+      "url": "https://github.com/securestack-team/clinic-booking/pull/46"
+    },
+    {
+      "headRefName": "ci/auto-remediation-v2",
+      "headRefOid": "ae9c86d12f129015bad74be2ff1e2512f249ce69",
+      "isDraft": false,
+      "mergedAt": null,
+      "number": 39,
+      "state": "OPEN",
+      "title": "ci: add automatic remediation job",
+      "url": "https://github.com/securestack-team/clinic-booking/pull/39"
+    },
+    {
+      "headRefName": "demo/remediation-nuget",
+      "headRefOid": "df25608cec16dc14afe0c93e5bc4969e0f806b2d",
+      "isDraft": false,
+      "mergedAt": null,
+      "number": 18,
+      "state": "OPEN",
+      "title": "demo: vulnerable NuGet package to test automatic remediation (do not merge)",
+      "url": "https://github.com/securestack-team/clinic-booking/pull/18"
+    }
+  ]
+}
