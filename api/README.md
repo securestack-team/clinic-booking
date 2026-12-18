@@ -53,8 +53,18 @@ peuvent les consulter tous. Une ressource qui appartient à quelqu'un d'autre re
 | `POST` | `/api/appointments` | patient; créneau occupé → 409 |
 | `DELETE` | `/api/appointments/{id}` | patient propriétaire, médecin concerné ou administrateur |
 
-Les limites d'authentification se règlent avec `RateLimiting__Auth__PermitLimit`
-(5 par défaut) et `RateLimiting__Auth__WindowSeconds` (60 secondes). CORS autorise
+`GET /api/appointments` accepte `page` (défaut `1`) et `pageSize` (défaut `50`).
+La taille maximale est `100` éléments et le décalage maximal est `10 000` ; une
+valeur hors limites renvoie `400`. Le résultat reste un tableau pour préserver les
+clients existants, trié de façon stable par date puis identifiant. Les routes
+`/api/appointments` sont limitées à 60 requêtes par minute et par compte connecté.
+Le compteur est en mémoire et s'applique par instance ; un quota global entre
+plusieurs réplicas devra être fourni par la plateforme ou un stockage partagé.
+
+Les limites se règlent avec `RateLimiting__Auth__PermitLimit` (5 par défaut) et
+`RateLimiting__Auth__WindowSeconds` (60 secondes), ainsi que
+`RateLimiting__Appointments__PermitLimit` (60 par défaut) et
+`RateLimiting__Appointments__WindowSeconds` (60 secondes). CORS autorise
 uniquement les origines dans `Cors__AllowedOrigins__0`, réglée par défaut à
 `http://localhost:5173` dans Docker Compose.
 
