@@ -1,5 +1,9 @@
 # Démonstration finale de remédiation — protocole Abdedaym / Mohammed
 
+> Le protocole a maintenant été exécuté pour la dépendance NuGet : voir
+> [la preuve finale #74 → #76](../cloture-abdedaym.md). Les préconditions bloquantes
+> décrites à sa rédaction sont conservées ici comme historique.
+
 Préparé le 8 décembre 2026. **Protocole à exécuter, pas compte rendu de réussite.**
 Aucune faille volontaire ne doit atteindre main, Azure ou des données réelles.
 
