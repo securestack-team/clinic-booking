@@ -58,6 +58,8 @@ La taille maximale est `100` éléments et le décalage maximal est `10 000` ; u
 valeur hors limites renvoie `400`. Le résultat reste un tableau pour préserver les
 clients existants, trié de façon stable par date puis identifiant. Les routes
 `/api/appointments` sont limitées à 60 requêtes par minute et par compte connecté.
+Le compteur est en mémoire et s'applique par instance ; un quota global entre
+plusieurs réplicas devra être fourni par la plateforme ou un stockage partagé.
 
 Les limites se règlent avec `RateLimiting__Auth__PermitLimit` (5 par défaut) et
 `RateLimiting__Auth__WindowSeconds` (60 secondes), ainsi que
