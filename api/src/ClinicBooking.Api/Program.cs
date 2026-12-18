@@ -1,11 +1,15 @@
+using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
 using ClinicBooking.Api;
+using ClinicBooking.Api.Appointments;
 using ClinicBooking.Api.Auth;
 using ClinicBooking.Api.Data;
 using ClinicBooking.Api.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -64,6 +68,49 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 builder.Services.AddHealthChecks();
 builder.Services.AddProblemDetails();
+builder.Services.AddSingleton(TimeProvider.System);
+
+var authPermitLimit = builder.Configuration.GetValue("RateLimiting:Auth:PermitLimit", 5);
+var authWindowSeconds = builder.Configuration.GetValue("RateLimiting:Auth:WindowSeconds", 60);
+var appointmentPermitLimit = builder.Configuration.GetValue("RateLimiting:Appointments:PermitLimit", 60);
+var appointmentWindowSeconds = builder.Configuration.GetValue("RateLimiting:Appointments:WindowSeconds", 60);
+if (authPermitLimit <= 0 || authWindowSeconds <= 0 ||
+    appointmentPermitLimit <= 0 || appointmentWindowSeconds <= 0)
+{
+    throw new InvalidOperationException("Les limites de RateLimiting doivent être positives.");
+}
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = authPermitLimit,
+                Window = TimeSpan.FromSeconds(authWindowSeconds),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy("appointments", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? context.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = appointmentPermitLimit,
+                Window = TimeSpan.FromSeconds(appointmentWindowSeconds),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
+
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?? ["http://localhost:5173"];
+builder.Services.AddCors(options => options.AddPolicy("frontend", policy =>
+    policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 
 if (builder.Environment.IsDevelopment())
 {
@@ -81,9 +128,14 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     scope.ServiceProvider.GetRequiredService<ClinicBookingDbContext>().Database.Migrate();
 }
 
+await DoctorSeeder.SeedDoctorsAsync(app.Services, app.Configuration);
+
 app.UseExceptionHandler();
+app.UseRouting();
+app.UseCors("frontend");
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())
 {
@@ -138,6 +190,7 @@ app.MapPost("/api/auth/register", async (
 
     return Results.Ok(tokenService.CreateToken(user, role));
 })
+    .RequireRateLimiting("auth")
     .WithName("Register")
     .WithSummary("Crée un compte patient et retourne un access token.");
 
@@ -165,8 +218,11 @@ app.MapPost("/api/auth/login", async (
 
     return Results.Ok(tokenService.CreateToken(user, role));
 })
+    .RequireRateLimiting("auth")
     .WithName("Login")
     .WithSummary("Authentifie un utilisateur et retourne un access token.");
+
+app.MapAppointmentEndpoints();
 
 app.Run();
 

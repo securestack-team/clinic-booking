@@ -2,9 +2,11 @@ using System.Security.Cryptography;
 using ClinicBooking.Api.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ClinicBooking.Api.Tests;
 
@@ -15,6 +17,18 @@ namespace ClinicBooking.Api.Tests;
 public class TestApplicationFactory : WebApplicationFactory<Program>
 {
     private static readonly string JwtTestKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+    private readonly int _authPermitLimit;
+    private readonly string _databaseName = $"clinic-booking-tests-{Guid.NewGuid():N}";
+
+    // Keep unrelated integration tests below the threshold; rate-limit tests opt in to their own limit.
+    public TestApplicationFactory() : this(1000)
+    {
+    }
+
+    internal TestApplicationFactory(int authPermitLimit)
+    {
+        _authPermitLimit = authPermitLimit;
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -22,6 +36,16 @@ public class TestApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting("Jwt:Key", JwtTestKey);
         builder.UseSetting("Jwt:Issuer", "ClinicBooking.Tests");
         builder.UseSetting("Jwt:Audience", "ClinicBooking.Tests");
+        builder.UseSetting("RateLimiting:Auth:PermitLimit", _authPermitLimit.ToString());
+        builder.UseSetting("RateLimiting:Auth:WindowSeconds", "60");
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IDbContextOptionsConfiguration<ClinicBookingDbContext>>();
+            services.RemoveAll<DbContextOptions<ClinicBookingDbContext>>();
+            services.RemoveAll<ClinicBookingDbContext>();
+            services.AddDbContext<ClinicBookingDbContext>(options =>
+                options.UseInMemoryDatabase(_databaseName));
+        });
     }
 }
 

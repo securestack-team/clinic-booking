@@ -1,0 +1,29 @@
+flowchart TB
+  subgraph external["Frontière : clients non fiables"]
+    patient(["Patient A / Patient B"])
+    doctor(["Médecin / admin"])
+  end
+  subgraph api["Frontière : API main"]
+    route["P1 /api/appointments : GET, POST, DELETE"]
+    jwt["P2 JWT validé ; userId et rôle"]
+    ownership["P3 Comparaison PatientId / DoctorId ; admin autorisé"]
+    dto["P4 Validation DTO, date et médecin"]
+    query["P5 LINQ EF Core ; filtre propriétaire et statut"]
+  end
+  subgraph data["Frontière : PostgreSQL"]
+    rows[("D1 Rendez-vous : identité patient/médecin, date, statut")]
+    unique["Contrainte PostgreSQL : index unique créneau actif médecin"]
+  end
+  patient -->|"REST HTTPS cible ; JWT ; ID ressource non fiable"| route
+  doctor -->|"REST HTTPS cible ; JWT avec rôle"| route
+  route -->|"Vérification authentification ; 401 si invalide"| jwt
+  jwt -->|"Claims authentifiés ; contexte utilisateur"| ownership
+  ownership -->|"Autorisé ou 403 ; création réservée Patient"| dto
+  dto -->|"Paramètres validés ; 400 si invalides"| query
+  query -->|"Npgsql / SQL paramétré ; TLS Azure à valider"| rows
+  rows -->|"Résultats SQL filtrés ou confirmation écriture ; Npgsql"| query
+  rows -->|"Contrainte transactionnelle sur insertion"| unique
+  unique -->|"Violation d'unicité Npgsql ; API traduit en 409"| query
+  query -->|"DTO filtrés ; 200/201/204/404/409"| route
+  route -->|"Réponse REST HTTPS cible ; DTO patient et statuts"| patient
+  route -->|"Réponse REST HTTPS cible ; DTO du périmètre autorisé"| doctor

@@ -1,11 +1,15 @@
-# Mises à jour automatiques des dépendances. Les écosystèmes npm, docker et
-# terraform seront ajoutés dès que leurs fichiers de dépendances existeront.
+# Mises à jour automatiques des dépendances.
+# Les paquets .NET d'une même famille sont groupés : une mise à jour isolée
+# (ex. EF Core 10.0.15 seul) casse le build par conflit de versions.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    # Délai avant de proposer une version toute neuve (paquet compromis ou instable).
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: ci
     groups:
@@ -16,5 +20,59 @@ updates:
     directory: /api
     schedule:
       interval: weekly
+    # Délai avant de proposer une version toute neuve (paquet compromis ou instable).
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: fix
+    groups:
+      dotnet-microsoft:
+        patterns: ["Microsoft.*", "Npgsql.*"]
+      dotnet-other:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    # Délai avant de proposer une version toute neuve (paquet compromis ou instable).
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: fix
+    groups:
+      web:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /mobile
+    schedule:
+      interval: weekly
+    # Délai avant de proposer une version toute neuve (paquet compromis ou instable).
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: fix
+    groups:
+      mobile:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directories: ["/api", "/web"]
+    schedule:
+      interval: weekly
+    # Délai avant de proposer une version toute neuve (paquet compromis ou instable).
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: fix
+
+  - package-ecosystem: terraform
+    directory: /infra/terraform
+    schedule:
+      interval: weekly
+    # Délai avant de proposer une version toute neuve (paquet compromis ou instable).
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: infra

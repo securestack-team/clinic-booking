@@ -1,0 +1,25 @@
+Validation locale du 8 décembre 2026
+Base auditée : 227a17c6865243d74661ed24051afab40a63031d
+Mermaid 11.12.0, jsdom 26.1.0, Node 22.22.2, Puppeteer Core 24.15.0, Chrome local
+Commande : node docs/diagrams/check.mjs /tmp/clinic-mermaid-validation
+PASS Mermaid : dfd-ai-agent.mmd
+PASS Mermaid : dfd-application.mmd
+PASS Mermaid : dfd-appointments.mmd
+PASS Mermaid : dfd-authentication.mmd
+PASS Mermaid : dfd-azure.mmd
+PASS Mermaid : dfd-context.mmd
+PASS Mermaid : dfd-devsecops.mmd
+PASS Mermaid : dfd-remediation.mmd
+PASS rendu SVG : dfd-ai-agent.mmd
+PASS rendu SVG : dfd-application.mmd
+PASS rendu SVG : dfd-appointments.mmd
+PASS rendu SVG : dfd-authentication.mmd
+PASS rendu SVG : dfd-azure.mmd
+PASS rendu SVG : dfd-context.mmd
+PASS rendu SVG : dfd-devsecops.mmd
+PASS rendu SVG : dfd-remediation.mmd
+PASS : 42 identifiants T1–T42 uniques, T1–T19 conservés, probabilités/impacts 1–5, produits initial/résiduel vérifiés.
+Relecture indépendante : huit questions correctement retrouvées ; correction échange Entra/OIDC, réponses clients et retours DB.
+Contrôle visuel : huit aperçus de diagrammes, amélioration orientation de cinq diagrammes et nouveau rendu.
+Aucune preuve de déploiement n’est déduite de ces dessins.
+PASS : huit SVG XML valides et liens locaux du modèle vérifiés.

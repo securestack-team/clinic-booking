@@ -1,0 +1,30 @@
+flowchart TB
+  dev(["Développeur / contributeur"])
+  subgraph repository["Frontière : dépôt GitHub public"]
+    pr[("D1 PR : code non fiable et head SHA")]
+    rules["P1 Ruleset main : checks + approbation"]
+    main[("D2 main approuvé")]
+  end
+  subgraph readonly["Frontière : jobs producteurs sur code non fiable"]
+    test["P2 Build et tests .NET"]
+    scan["P3 Gitleaks / Trivy / Semgrep / CodeQL / Checkov / Hadolint"]
+    raw[("D3 Artefacts SARIF non fiables")]
+    gates["P4 Échecs Gitleaks, Trivy et seuil CodeQL"]
+  end
+  subgraph privileged["Frontière : triage avec code de base approuvé"]
+    agent["P5 Agent IA ; jamais build de PR"]
+    report[("D4 triage.json / commentaire")]
+  end
+  human(["Relecteur distinct"])
+  dev -->|"Git SSH / HTTPS authentifié ; commit"| pr
+  pr -->|"Événement pull_request ; checkout"| test
+  pr -->|"Événement pull_request ; sources en lecture"| scan
+  scan -->|"Écriture SARIF ; API artefacts authentifiée"| raw
+  scan -->|"Sévérité brute ; aucune décision Gemini"| gates
+  raw -->|"Téléchargement GitHub token ; données non fiables"| agent
+  pr -->|"Checkout pr-source sans exécution ; snippets masqués"| agent
+  agent -->|"HTTPS API GitHub ; token pull-requests write"| report
+  test -->|"Check obligatoire .NET"| rules
+  gates -->|"Checks imposés et seuil CodeQL"| rules
+  human -->|"Revue GitHub ; ≥1 approbation"| rules
+  rules -->|"Fusion contrôlée ; PR démo exclue par procédure"| main
