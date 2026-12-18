@@ -145,7 +145,7 @@ gh secret set AZURE_CLIENT_ID       --env staging --body "$DEPLOY_CLIENT_ID"
 gh secret set AZURE_TENANT_ID       --env staging --body "$TENANT_ID"
 gh secret set AZURE_SUBSCRIPTION_ID --env staging --body "$SUB_ID"
 
-gh variable set ACR_NAME             --body "$ACR"
+gh variable set ACR_NAME             --body "$ACR"   # au niveau du DÉPÔT : deploy.yml s'en sert pour s'activer
 gh variable set AZURE_RESOURCE_GROUP --body "$RG"
 gh variable set API_CONTAINER_APP    --body "$API_APP"
 gh variable set WEB_CONTAINER_APP    --body "$WEB_APP"
