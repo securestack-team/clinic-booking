@@ -76,7 +76,9 @@ def render_markdown(triage: dict) -> str:
     findings = triage["findings"]
     lines = [COMMENT_MARKER, "## Agent IA de sécurité : triage des findings", ""]
 
-    if not findings:
+    if not findings and summary["warnings"]:
+        lines.append("⚠️ **Analyse incomplète** : aucun finding exploitable ; consulter les avertissements ci-dessous.")
+    elif not findings:
         lines.append("✅ **Aucun finding** dans les rapports SARIF analysés.")
     else:
         counts = " · ".join(
