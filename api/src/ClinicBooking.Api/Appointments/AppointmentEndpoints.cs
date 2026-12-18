@@ -10,10 +10,15 @@ namespace ClinicBooking.Api.Appointments;
 
 public static class AppointmentEndpoints
 {
+    private const int DefaultAppointmentPageSize = 50;
+    private const int MaximumAppointmentPageSize = 100;
+    private const int MaximumAppointmentOffset = 10_000;
+
     public static IEndpointRouteBuilder MapAppointmentEndpoints(this IEndpointRouteBuilder app)
     {
         var appointments = app.MapGroup("/api/appointments")
             .RequireAuthorization()
+            .RequireRateLimiting("appointments")
             .WithTags("Appointments");
 
         appointments.MapGet("", ListAppointments)
@@ -37,8 +42,20 @@ public static class AppointmentEndpoints
     private static async Task<IResult> ListAppointments(
         ClaimsPrincipal user,
         ClinicBookingDbContext db,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int page = 1,
+        int pageSize = DefaultAppointmentPageSize)
     {
+        var offset = ((long)page - 1) * pageSize;
+        if (page < 1 || pageSize < 1 || pageSize > MaximumAppointmentPageSize ||
+            offset > MaximumAppointmentOffset)
+        {
+            return TypedResults.BadRequest(new
+            {
+                message = $"La pagination doit utiliser une page positive, une taille entre 1 et {MaximumAppointmentPageSize}, et un décalage maximal de {MaximumAppointmentOffset}."
+            });
+        }
+
         var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId))
         {
@@ -61,6 +78,9 @@ public static class AppointmentEndpoints
 
         var appointments = await query
             .OrderBy(appointment => appointment.ScheduledAt)
+            .ThenBy(appointment => appointment.Id)
+            .Skip((int)offset)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
 
         return TypedResults.Ok(appointments.Select(appointment => appointment.ToDto()).ToList());

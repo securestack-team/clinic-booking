@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using ClinicBooking.Api;
@@ -71,9 +72,12 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 var authPermitLimit = builder.Configuration.GetValue("RateLimiting:Auth:PermitLimit", 5);
 var authWindowSeconds = builder.Configuration.GetValue("RateLimiting:Auth:WindowSeconds", 60);
-if (authPermitLimit <= 0 || authWindowSeconds <= 0)
+var appointmentPermitLimit = builder.Configuration.GetValue("RateLimiting:Appointments:PermitLimit", 60);
+var appointmentWindowSeconds = builder.Configuration.GetValue("RateLimiting:Appointments:WindowSeconds", 60);
+if (authPermitLimit <= 0 || authWindowSeconds <= 0 ||
+    appointmentPermitLimit <= 0 || appointmentWindowSeconds <= 0)
 {
-    throw new InvalidOperationException("Les limites de RateLimiting:Auth doivent être positives.");
+    throw new InvalidOperationException("Les limites de RateLimiting doivent être positives.");
 }
 
 builder.Services.AddRateLimiter(options =>
@@ -86,6 +90,18 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = authPermitLimit,
                 Window = TimeSpan.FromSeconds(authWindowSeconds),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy("appointments", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? context.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = appointmentPermitLimit,
+                Window = TimeSpan.FromSeconds(appointmentWindowSeconds),
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
