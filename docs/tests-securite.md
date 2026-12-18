@@ -39,6 +39,26 @@ Les 14 cas exécutables couvrent le tableau de la semaine, plus deux champs manq
 
 ### État de livraison
 
+**État actuel, 18 décembre 2026 :** #47 et #89 sont approuvées et fusionnées.
+La [CI sur main b87f1a3](https://github.com/securestack-team/clinic-booking/actions/runs/50309088037)
+exécute **58 tests : 58 réussis, aucun ignoré**. Le service PostgreSQL 17 est
+jetable, limité au loopback du runner, sans donnée réelle. La variable
+`CLINICBOOKING_TEST_POSTGRES` active le test concurrent de Freddy en CI.
+
+`AppointmentBoundsSecurityTests.cs` ajoute dix cas exécutables à la suite :
+
+| Scénario | Menace / contrôle | Résultat |
+|---|---|---|
+| Taille par défaut et taille maximale | API4, volume borné | 50 par défaut, 100 au maximum |
+| Deux pages avec données étrangères et dates identiques | API1/BOLA, propriété avant pagination et ordre stable | Seulement les RDV du patient, tri date puis ID |
+| Six bornes invalides | API4, taille/numéro/offset et débordement | 400 ; offset autorisé maximal accepté avant le refus |
+| Même client HTTP, deux utilisateurs | API4, quota par identité | A atteint 429, B conserve son quota |
+| Appels anonymes puis utilisateur connecté | Authentification et quota | 401 anonymes ; quota du compte intact, puis 429 à la limite |
+
+Les rendez-vous de pagination avec même médecin/date sont annulés : les fixtures
+respectent ainsi l'index unique des créneaux actifs. Les résultats suivants du
+8 décembre sont conservés comme historique.
+
 **Mise à jour du 8 décembre 2026 :** les endpoints et le rate limiting de Freddy
 sont intégrés (#51/#52). Les 14 cas de cette PR passent sur la base actualisée.
 La [CI verte](https://github.com/securestack-team/clinic-booking/actions/runs/48173761189)
@@ -54,7 +74,7 @@ et la concurrence réelle relèvent du test PostgreSQL distinct.
 ## Fabrique, données et contrôles positifs
 
 - Réutilisation de **`AuthTestApplicationFactory`** et EF Core InMemory. La référence
-  déjà transitive à EF Core Relational est alignée en 10.0.15 avec
+  déjà transitive à EF Core Relational est alignée en 10.0.16 avec
   l'API : cela évite `MSB3277` après la mise à jour de Design, dont les dépendances
   sont privées dans l'API. Une nouvelle fabrique et une nouvelle base par cas isolent les
   données et les compteurs de débit.
@@ -79,7 +99,8 @@ et la concurrence réelle relèvent du test PostgreSQL distinct.
 
 **Limite :** InMemory ne reproduit pas les contraintes et transactions PostgreSQL.
 Le test de conflit prouve le refus métier séquentiel, pas la résistance de la base
-à deux créations concurrentes. Cette propriété devra être vérifiée sur PostgreSQL.
+à deux créations concurrentes. Cette propriété est vérifiée séparément sur
+PostgreSQL par le test de Freddy, exécuté en CI depuis #89.
 
 ## Tests existants à conserver
 

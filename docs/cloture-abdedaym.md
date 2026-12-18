@@ -1,9 +1,39 @@
 # Livraison finale — Abdedaym CHAKRA
 
-**Point d'entrée de ma contribution finale, vérifié le 8 décembre 2026.**
+**Point d'entrée de ma contribution finale, actualisé le 18 décembre 2026.**
 Périmètre : remédiation automatique, tests de sécurité, revues, preuves, contribution
 au rapport et préparation individuelle de soutenance. Les modules de Mohammed,
 Hajar, Freddy et Ali ne sont pas présentés comme mon travail individuel.
+
+## État actuel au 18 décembre
+
+- Ali a approuvé et fusionné mes PR **#75**, **#77** et **#89**. La correction
+  de publication, les supports de soutenance et les derniers tests sont dans main.
+- Sur main `b87f1a349b11e2a7adb741a0cc04ddb33f7d230e`, la
+  [CI 50309088037](https://github.com/securestack-team/clinic-booking/actions/runs/50309088037)
+  confirme **58 tests API réussis, zéro ignoré**. Le test de concurrence de Freddy
+  s'exécute réellement sur PostgreSQL 17 jetable, grâce au service ajouté dans #89.
+  [Security](https://github.com/securestack-team/clinic-booking/actions/runs/50309088253)
+  et [DAST](https://github.com/securestack-team/clinic-booking/actions/runs/50309087982)
+  réussissent sur le même SHA ; cela ne prouve pas un déploiement Azure.
+- #89 ajoute dix cas : pagination par défaut/maximale, propriété avant pagination,
+  ordre stable, bornes invalides, séparation des quotas et appels anonymes.
+- Les **92 tests de remédiation** ont été relancés après #79, avec la sonde Docker
+  réelle activée (`RUN_SANDBOX_DOCKER_TESTS=1`) : tous réussissent.
+- J'ai terminé les relectures demandées par Ali sur #49, #50 et #90 : #49 approuvée ;
+  #50 attend la clarification du niveau de configuration de `ACR_NAME` ; #90 attend
+  l'alignement du port de développement et la distinction des PR non intégrées.
+  Ces corrections restent dans le périmètre d'Ali.
+- #59 de Mohammed est approuvée après exécution locale de ses 90 tests. #60 attend
+  la séparation entre observations historiques et état actuel de la remédiation.
+- #74 reste une démonstration vulnérable en draft, à ne jamais fusionner dans main.
+  #76 a reçu ma revue humaine du correctif ; elle reste en draft sur la branche
+  de démonstration. Aucun merge automatique n'est autorisé.
+
+Les observations et captures du 8 décembre ci-dessous restent datées. Les nombres
+48 et les anciens états de revue décrivent cette exécution historique, pas main
+au 18 décembre. Il reste à répéter personnellement l'oral et vérifier les supports
+sur la machine de présentation ; un assistant ne peut pas attester cette répétition.
 
 ## 1. Bilan de livraison
 
@@ -15,16 +45,14 @@ Hajar, Freddy et Ali ne sont pas présentés comme mon travail individuel.
 | Tests de sécurité RDV | 14 cas intégrés via #47 ; validation locale complète PostgreSQL : 48 réussis, aucun échec/ignoré |
 | Dépendances demandées | #40–45 traitées (quatre mergées, deux fermées par le bot), puis #63 alignement Microsoft 10.0.15 relu et mergé |
 | Revues Freddy | #51/#52 relues, défauts concurrence et session demandés puis validés, PR mergées |
-| Revue #39 | Deux jobs et contrat d'artefact approuvés puis intégrés ; défaut de condition trouvé en vraie démo, correction #75 prête à revue |
+| Revue #39 | Deux jobs et contrat d'artefact intégrés ; défaut trouvé en vraie démo, correction #75 approuvée et mergée le 18 décembre |
 | Démonstration finale de mon module | Alerte réelle → Gemini → proposition → vraie PR #76 → CI/Security verts ; aucune fusion automatique |
 | Preuves / rapport | Compte rendu ci-dessous, JSON de provenance, vraies captures et synthèse de tests |
 | Soutenance | Sept slides HTML/PDF, script de cinq minutes, vingt questions et support vidéo muet |
 | Ancienne démo #18 | Fermée sans merge et sans suppression de branche après obtention de la nouvelle preuve |
 
-Les développements et supports de mon périmètre sont livrés en PR. La validation
-indépendante reste obligatoire : **#75 doit être relue et mergée pour intégrer
-la correction de condition dans main**, et la PR de livraison documentaire doit
-être relue. La correction automatique #76 reste volontairement en draft pour un
+Les développements et supports de mon périmètre sont livrés en PR, avec validation
+indépendante d'Ali sur #75, #77 et #89. La correction automatique #76 reste volontairement en draft pour un
 humain ; elle ne doit pas être auto-mergée.
 
 ## 2. Preuve réelle, pas une simulation
