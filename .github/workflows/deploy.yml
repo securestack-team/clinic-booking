@@ -22,6 +22,9 @@ jobs:
   # 2) vérifie que CI et Security ont réussi pour le SHA exact déployé.
   verify-gates:
     name: Verify branch & CI/Security gates
+    # Tant que l'environnement Azure n'est pas configuré (variable ACR_NAME absente),
+    # le workflow est ignoré au lieu d'échouer. Voir docs/deploiement-azure.md.
+    if: vars.ACR_NAME != ''
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -89,7 +92,7 @@ jobs:
   deploy:
     name: Build, Scan & Deploy (staging)
     needs: verify-gates
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && vars.ACR_NAME != ''
     runs-on: ubuntu-latest
     environment:
       name: staging
