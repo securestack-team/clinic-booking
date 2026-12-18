@@ -178,7 +178,7 @@ docker compose down -v     # supprime aussi la base
 
 ```bash
 # API : configurer la base et la clé JWT avec les user-secrets (voir api/README.md)
-cd api && dotnet run --project src/ClinicBooking.Api --launch-profile http
+cd api && dotnet run --project src/ClinicBooking.Api --launch-profile http --urls http://localhost:8080
 
 # Site web : http://localhost:5173
 cd web && npm ci && VITE_API_URL=http://localhost:8080 npm run dev
