@@ -1,0 +1,31 @@
+flowchart LR
+  subgraph github["Frontière : GitHub ; CD proposé #50"]
+    main[("D1 main sain approuvé")]
+    build["P1 Build API/web et scan image Trivy"]
+    oidc["P2 Login OIDC et déploiement ; environment staging"]
+  end
+  subgraph azure["Frontière : Azure ; ressources proposées #49, déploiement non prouvé"]
+    entra["P3 Entra : fédération subject/audience"]
+    acr[("D2 ACR : image taggée SHA ; admin désactivé")]
+    apps["P4 Container Apps : identité managée AcrPull"]
+    secrets[("D3 Secrets Container Apps : DB et JWT")]
+    subgraph private["Frontière réseau proposée : VNet, sous-réseaux, DNS privé"]
+      db[("D4 PostgreSQL Flexible Server privé")]
+    end
+    monitor[("D5 Log Analytics / Azure Monitor")]
+    state[("D6 Terraform state : backend Azure à vérifier")]
+  end
+  user(["Client HTTPS / JWT"])
+  operator(["Ali : opérateur Terraform"])
+  main -.->|"Checkout SHA ; déploiement après gates à vérifier"| build
+  build -.->|"Image saine ; blocage HIGH/CRITICAL"| oidc
+  oidc -.->|"HTTPS : jeton OIDC éphémère ; pas de clé Azure"| entra
+  entra -.->|"HTTPS : jeton Azure temporaire ; RBAC minimal à valider"| oidc
+  oidc -.->|"HTTPS push image ; authentification registry via identité Azure"| acr
+  oidc -.->|"HTTPS ARM avec jeton Azure : mise à jour image et health smoke"| apps
+  acr -.->|"HTTPS pull ; identité managée et rôle AcrPull"| apps
+  secrets -.->|"Configuration serveur ; jamais VITE ni bundle mobile"| apps
+  user -.->|"HTTPS ingress ; Bearer JWT pour routes protégées"| apps
+  apps -.->|"Npgsql TCP 5432 / TLS ; compte DB à limiter"| db
+  apps -.->|"Télémétrie ; RBAC/rétention/masquage à vérifier"| monitor
+  operator -.->|"Terraform via identité autorisée ; données sensibles"| state

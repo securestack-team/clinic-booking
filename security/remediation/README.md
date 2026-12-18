@@ -18,8 +18,8 @@ reports/triage.json ─► choisir ─► planifier ─► appliquer ─► vér
 **Elle ne merge jamais.** Une PR de correctif repasse par toute la pipeline et attend une
 approbation humaine.
 
-Python 3.10+ et bibliothèque standard uniquement. Git est requis ; `dotnet` et `npm` seulement
-pour les correctifs correspondants.
+Python 3.10+ et bibliothèque standard uniquement. Git est requis. En CI, Docker exécute
+`dotnet` et `npm` dans des conteneurs isolés ; les outils n'ont pas à être installés sur l'hôte.
 
 ## Utilisation
 
@@ -34,7 +34,7 @@ python3 -m remediation --triage ../../reports/triage.json --repo-root ../.. --ou
 # Réel : crée les branches et les PR
 export GITHUB_REPOSITORY=securestack-team/clinic-booking
 export GITHUB_TOKEN=...            # jamais dans le repo
-python3 -m remediation --triage ../../reports/triage.json --repo-root ../.. --base ma-branche --apply
+python3 -m remediation --triage ../../reports/triage.json --repo-root ../.. --base ma-branche --apply --sandbox-tools
 ```
 
 | Option | Rôle |
@@ -46,6 +46,7 @@ python3 -m remediation --triage ../../reports/triage.json --repo-root ../.. --ba
 | `--max-prs` | Nombre maximum de PR par exécution (défaut : 3, plafond : 10) |
 | `--apply` | Crée réellement les branches et les PR. Sans cette option : simulation |
 | `--no-llm` | v1 seulement : ne demande aucun patch de code au LLM |
+| `--sandbox-tools` | Obligatoire dans le job CI : exécute les outils dans Docker, sans identifiants du runner ; aucun repli sur l'hôte |
 
 | Variable | Rôle |
 |---|---|
@@ -136,52 +137,27 @@ Les correctifs v1 passent avant les patchs v2, et la limite de PR par exécution
 - Un commentaire de synthèse sur la PR analysée, mis à jour à chaque exécution.
 - `reports/remediation.json` et `reports/remediation.md`.
 
-## Intégration dans la pipeline
+## Intégration dans la pipeline : deux jobs
 
-Job à ajouter dans `.github/workflows/security.yml` (module CI/CD), après le job `ai-triage` :
+La révision de #39 remplace le job privilégié monolithique par :
 
-```yaml
-  auto-remediation:
-    name: Auto-remediation
-    needs: ai-triage
-    # Pas sur une PR du bot (pas de boucle) ni sur un fork (pas de secrets)
-    if: >-
-      always() && github.event_name == 'pull_request'
-      && !startsWith(github.head_ref, 'autofix/')
-      && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          token: ${{ secrets.AUTOFIX_TOKEN || github.token }}
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
-        with:
-          dotnet-version: 10.0.x
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: triage
-          path: reports
-      - name: Tests de la remédiation
-        working-directory: security/remediation
-        run: python3 -m unittest
-      - name: Remédiation
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          AUTOFIX_TOKEN: ${{ secrets.AUTOFIX_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }} # optionnel : active la v2
-          PYTHONPATH: security/remediation
-        run: python3 -m remediation --triage reports/triage.json --output reports --apply
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: remediation
-          path: |
-            reports/remediation.json
-            reports/remediation.md
+1. `remediation-propose` : `contents: read`, aucun secret, checkouts sans credentials persistés. Le module vient de la base approuvée ; les outils dotnet/npm restent dans Docker sans credential, socket ni `.git` du runner. Le résultat est `proposal.json` et les patchs associés.
+2. `remediation-open-pr` : écriture GitHub uniquement. Aucune compilation, aucun `restore`, aucun import du code de PR. Le consommateur vérifie dépôt, numéro de PR, head SHA, empreinte des fichiers, chemins, tailles, absence de liens et correspondance exacte du patch avant toute mutation API.
+
+Le contrat v1 de cette frontière prend volontairement en charge **NuGet avec lockfile et graphe transitif inchangé**. Seuls la version du paquet ciblé dans les `.csproj`/`.props` voisins et son entrée de lockfile peuvent changer. Un ajout de Target MSBuild, un fichier `.github/workflows/x.yml`, `/infra`, une traversée de chemin, un nouveau fichier, une suppression ou un changement d'un autre paquet sont refusés. Les graphes plus complexes et les patchs de code v2 restent en correction humaine tant qu'un contrat aussi strict n'est pas défini pour eux.
+
+Les propositions sont toujours considérées non fiables, même si le producteur a réussi. Les sorties sont bornées (1 Mo de bundle, 200 Ko de patch, 100 Ko par fichier, huit fichiers et trois PR maximum). La publication refait la vérification du head via l'API, construit blobs/arbre/commit sans appliquer de patch exécutable et ouvre une PR **draft** ciblant la branche analysée. Aucun merge ni approbation automatique.
+
+**Bootstrap :** tant que `exchange.py` n'est pas dans le commit de base approuvé, la proposition émet une notice et la publication est ignorée. Le nouveau code est testé dans le job en lecture seule, mais ne s'auto-exécute jamais avec des credentials avant la revue et la fusion humaines. Cette protection n'est pas retirée pour obtenir une capture.
+
+### Validation de la frontière
+
+```bash
+cd security/remediation
+RUN_SANDBOX_DOCKER_TESTS=1 python3 -m unittest discover -s tests -t .
 ```
+
+92 tests réussissent localement, sans test ignoré, dont une sonde Docker réelle avec faux marqueurs de publication/LLM, fichier `.git` et socket inaccessibles, rootfs en lecture seule et retour d'un lockfile. Quatorze nouveaux tests ciblent le contrat d'artefact, l'injection MSBuild/workflow, la base obsolète, les liens, la taille, les changements hors cible et la publication simulée sans aucun processus ni merge. La publication réelle et ses liens sont consignés séparément après son exécution ; ces tests ne prétendent pas la remplacer.
 
 ### Le token : point important
 
@@ -199,11 +175,13 @@ and approve pull requests ».
 
 ## Limites connues
 
-- Jamais exécutée dans GitHub Actions : le job n'existe pas encore. La création réelle d'une
-  PR est testée avec une API GitHub simulée.
-- `dotnet restore` évalue le fichier de projet de la PR, qui peut contenir du code. Les tokens
-  sont retirés de l'environnement de l'outil, mais le job ne doit tourner que sur les PR des
-  membres de l'équipe (condition `if` ci-dessus).
+- La création de PR est couverte avec une API simulée ; la preuve d'une vraie PR du bot
+  et de la relance de ses checks reste à garder après l'intégration du job.
+- `--sandbox-tools` est requis dans la CI privilégiée. Sans cette option, les outils sont
+  lancés sur l'hôte : ce mode local historique ne convient pas à des projets non fiables
+  lorsqu'un token ou un autre secret est accessible sur la machine.
+- Docker et les images officielles SDK .NET / Node doivent être disponibles. Les caches
+  de paquets ne sont pas partagés avec l'hôte et un dépôt contenant des liens est refusé.
 - La v2 n'a jamais reçu de vraie réponse de Gemini (pas de clé) : le LLM est simulé dans les
   tests. La qualité réelle de ses patchs sur le code de l'API reste à mesurer.
 - Un patch v2 ne peut pas ajouter de directive `using` en haut du fichier : le LLM doit écrire

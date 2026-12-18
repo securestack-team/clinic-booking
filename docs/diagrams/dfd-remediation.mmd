@@ -1,0 +1,28 @@
+flowchart TB
+  subgraph input["Frontière : entrées non fiables"]
+    triage[("D1 triage.json et code PR")]
+  end
+  subgraph proposed["Frontière proposée : job remediation-propose sans secrets"]
+    plan["P1 Bot approuvé : valider finding et version"]
+    tools["P2 Restore / build du code PR isolé"]
+    artifact[("D2 Patch et métadonnées encore non fiables")]
+  end
+  subgraph publish["Frontière proposée : job remediation-open-pr privilégié"]
+    verify["P3 Vérifier head/base, chemins, taille, fichiers, liens"]
+    apply["P4 Appliquer sans build ni exécution PR"]
+    token[("D3 GitHub App / token limité publication")]
+  end
+  github[("D4 Branche autofix et PR GitHub")]
+  human(["Relecteur humain"])
+  scans["P5 CI et scans de l'autofix"]
+  triage -.->|"Lecture locale ; schéma et garde-fous"| plan
+  plan -.->|"Copie sans .git, credential, socket ni fichiers runner"| tools
+  tools -.->|"Diff + manifeste liés au SHA ; refus hors périmètre"| artifact
+  artifact -.->|"API artefacts du même run ; provenance à vérifier"| verify
+  verify -.->|"Patch autorisé ; refus .github et infra"| apply
+  token -.->|"Credential hors du job producteur"| apply
+  apply -.->|"Git HTTPS / API authentifiés ; aucune fusion"| github
+  github -.->|"Événement PR si token adapté ; pas de boucle autofix"| scans
+  human -.->|"Approbation requise après scans"| github
+  note["ÉTAT : module sur main ; #39 non intégrée. Deux jobs ci-dessus demandés en revue, pas opérationnels."]
+  note -.->|"Qualification de toutes les flèches"| plan

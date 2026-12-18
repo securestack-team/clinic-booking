@@ -1,0 +1,31 @@
+flowchart LR
+  subgraph clients["Frontière : appareils utilisateurs non fiables"]
+    user(["Utilisateur authentifié ou anonyme"])
+    web["P1 Navigateur React"]
+    memory[("D1 Access JWT en mémoire")]
+    mobile["P2 Expo"]
+    secure[("D2 SecureStore : JWT")]
+  end
+  subgraph backend["Frontière : API main ; exécution locale / hébergement futur"]
+    ingress["P3 Entrées /api/auth /api/appointments /api/doctors /health"]
+    auth["P4 Identity + validation JWT"]
+    business["P5 DTO, rôles, contrôle propriétaire"]
+    logs[("D3 Journaux ASP.NET ; Serilog non intégré")]
+  end
+  subgraph database["Frontière : PostgreSQL ; réseau privé Azure proposé"]
+    db[("D4 Hashs mots de passe, rôles, rendez-vous")]
+  end
+  user -->|"Saisie locale : email, mot de passe, rendez-vous"| web
+  user -->|"Saisie locale"| mobile
+  web -->|"Lecture/écriture mémoire locale"| memory
+  mobile -->|"API OS stockage protégé"| secure
+  web -->|"REST /api ; HTTP en dev, HTTPS cible ; JWT"| ingress
+  mobile -->|"REST HTTPS uniquement ; JWT"| ingress
+  ingress -->|"Identifiants login ou JWT signé"| auth
+  auth -->|"Claims validés, Subject et Role"| business
+  business -->|"LINQ / EF Core paramétré ; connexion Npgsql"| db
+  db -->|"Résultats SQL ; TLS Azure à vérifier"| business
+  business -->|"JSON DTO / 400 / 401 / 403 / 409"| ingress
+  ingress -->|"Réponse REST ; DTO rendez-vous et statuts ; HTTPS cible"| web
+  ingress -->|"Réponse HTTPS ; DTO rendez-vous et statuts"| mobile
+  ingress -->|"Statut et métadonnées ; pas de corps sensibles prévu"| logs
