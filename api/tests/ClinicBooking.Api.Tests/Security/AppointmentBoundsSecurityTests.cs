@@ -70,8 +70,10 @@ public sealed class AppointmentBoundsSecurityTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, second.StatusCode);
         var a = await first.Content.ReadFromJsonAsync<List<AppointmentDto>>();
         var b = await second.Content.ReadFromJsonAsync<List<AppointmentDto>>();
-        Assert.Equal(new[] { Id(20), Id(40) }, a!.Select(x => x.Id));
-        Assert.Equal(new[] { Id(60), Id(80) }, b!.Select(x => x.Id));
+        Assert.NotNull(a);
+        Assert.NotNull(b);
+        Assert.Equal(new[] { Id(20), Id(40) }, a.Select(x => x.Id));
+        Assert.Equal(new[] { Id(60), Id(80) }, b.Select(x => x.Id));
         Assert.All(a.Concat(b), x => Assert.Equal(patient.User.Id, x.PatientId));
     }
 
@@ -137,7 +139,9 @@ public sealed class AppointmentBoundsSecurityTests : IDisposable
     {
         Id = Id(number), PatientId = patientId, DoctorId = doctorId,
         ScheduledAt = new DateTimeOffset(2030, 1, 1, 9, 0, 0, TimeSpan.Zero),
-        Status = AppointmentStatus.Scheduled
+        // Les lignes annulées peuvent légitimement partager une date/médecin,
+        // contrairement aux créneaux actifs protégés par l'index PostgreSQL.
+        Status = AppointmentStatus.Cancelled
     };
 
     private async Task SeedAsync(IEnumerable<Appointment> rows)
