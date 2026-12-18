@@ -30,11 +30,35 @@ services:
       Jwt__Issuer: ${JWT_ISSUER:-ClinicBooking}
       Jwt__Audience: ${JWT_AUDIENCE:-ClinicBooking}
       Database__MigrateOnStartup: "true"
+      Seed__Enabled: ${SEED_ENABLED:-false}
+      Seed__DoctorPassword: ${SEED_DOCTOR_PASSWORD:-}
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN:-http://localhost:5173}
+      RateLimiting__Auth__PermitLimit: ${AUTH_RATE_LIMIT_PERMIT_LIMIT:-5}
+      RateLimiting__Auth__WindowSeconds: ${AUTH_RATE_LIMIT_WINDOW_SECONDS:-60}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
       db:
         condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  # Site web : nginx non-root. http://localhost:5173 (seulement depuis cette machine).
+  # L'URL de l'API est publique par nature (elle est dans le bundle et dans la CSP).
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_API_URL: http://localhost:8080
+    ports:
+      - "127.0.0.1:5173:8080"
+    depends_on:
+      - api
     read_only: true
     tmpfs:
       - /tmp

@@ -1,0 +1,29 @@
+flowchart TB
+  subgraph untrusted["Frontière : client et réseau Internet"]
+    user(["Patient"])
+    client["P1 React / Expo"]
+    tokenstore[("D1 JWT mémoire web / SecureStore mobile")]
+  end
+  subgraph api["Frontière : API, code main"]
+    endpoints["P2 POST /api/auth/register et /login"]
+    limit["P3 Rate limiter par IP"]
+    identity["P4 UserManager et PasswordHasher Identity"]
+    jwt["P5 JwtTokenService : HS256"]
+    validate["P6 JwtBearer : signature, issuer, audience, lifetime"]
+    protected["P7 Endpoints RequireAuthorization"]
+    key[("D2 Clé JWT en configuration hors repo")]
+  end
+  db[("D3 PostgreSQL : utilisateurs, hashs, rôles")]
+  user -->|"Saisie locale email / mot de passe"| client
+  client -->|"HTTPS cible ; POST JSON anonyme"| endpoints
+  endpoints -->|"IP et compteur ; 429 si limite atteinte"| limit
+  limit -->|"DTO validé ; aucune attribution de rôle client"| identity
+  identity -->|"EF Core / Npgsql ; lire hash ou créer Patient"| db
+  db -->|"Npgsql ; utilisateur, hash et rôles ou confirmation création"| identity
+  identity -->|"Identité et rôle vérifiés"| jwt
+  key -->|"Configuration locale user-secrets / env ; ≥32 octets"| jwt
+  jwt -->|"HTTPS JSON : access token et expiration"| client
+  client -->|"Stockage local ; aucun refresh token implémenté"| tokenstore
+  client -->|"HTTPS cible ; Authorization Bearer JWT"| validate
+  key -->|"Même clé de signature ; configuration de confiance"| validate
+  validate -->|"Claims validés ou 401"| protected

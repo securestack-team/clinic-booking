@@ -1,0 +1,32 @@
+flowchart LR
+  subgraph internet["Frontière 1 : Internet non fiable"]
+    patient(["Patient / médecin / admin"])
+    web["P1 Web React : code main"]
+    mobile["P2 Mobile Expo : code main"]
+  end
+  subgraph appzone["Frontière 2 : application ; Azure non validé"]
+    api["P3 API ASP.NET : JWT et rendez-vous"]
+    db[("D1 PostgreSQL : comptes et rendez-vous")]
+  end
+  subgraph gh["Frontière 3 : GitHub et Actions"]
+    dev(["Développeur"])
+    repo[("D2 Dépôt public / PR / commentaires")]
+    scans["P4 CI et scanners"]
+    agent["P5 Triage approuvé"]
+  end
+  gemini(["Gemini : fournisseur externe"])
+  azure["P6 Azure Container Apps : proposé #49/#50"]
+  patient -->|"Interface locale ; identifiants et rendez-vous"| web
+  patient -->|"Interface locale ; identifiants et rendez-vous"| mobile
+  web -->|"REST HTTPS cible /api ; Bearer JWT après login"| api
+  mobile -->|"REST HTTPS imposé ; Bearer JWT"| api
+  api -->|"EF Core / Npgsql ; comptes et rendez-vous ; TLS Azure à valider"| db
+  api -->|"Réponse REST HTTPS cible ; JWT ou DTO autorisés"| web
+  api -->|"Réponse HTTPS ; JWT ou DTO autorisés"| mobile
+  dev -->|"Git SSH authentifié ; commit et PR"| repo
+  repo -->|"Événement PR ; code non fiable"| scans
+  scans -->|"Artefacts SARIF non fiables ; actions API token"| agent
+  agent -->|"HTTPS x-goog-api-key ; findings masqués hors secrets"| gemini
+  gemini -->|"HTTPS JSON non fiable ; estimations"| agent
+  agent -->|"HTTPS GitHub token limité ; commentaire et triage"| repo
+  scans -.->|"Cible main sain seulement ; OIDC ; non intégré"| azure
