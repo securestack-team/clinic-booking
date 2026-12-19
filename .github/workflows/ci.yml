@@ -65,3 +65,36 @@ jobs:
             echo "::error::Paquet NuGet vulnérable (High/Critical) détecté"
             exit 1
           fi
+
+  javascript:
+    name: Build & Test (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [web, mobile]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22 # même version que web/Dockerfile
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Lint (dont eslint-plugin-security) et build
+        if: matrix.project == 'web'
+        run: |
+          npm run lint
+          npm run build
+      - name: Types et tests de session
+        if: matrix.project == 'mobile'
+        run: |
+          npm run typecheck
+          npm run test:session
+      - name: Dépendances npm vulnérables (échec sur High/Critical)
+        run: npm audit --audit-level=high
