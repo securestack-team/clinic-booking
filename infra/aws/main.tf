@@ -134,14 +134,13 @@ locals {
 # ── Serveur ──────────────────────────────────────────────────────────────────
 
 resource "aws_instance" "demo" {
-  ami                         = data.aws_ssm_parameter.al2023.value
-  instance_type               = var.instance_type
-  subnet_id                   = aws_subnet.public.id
-  vpc_security_group_ids      = [aws_security_group.web.id]
-  iam_instance_profile        = aws_iam_instance_profile.instance.name
-  associate_public_ip_address = false
-  monitoring                  = true
-  ebs_optimized               = true
+  ami                    = data.aws_ssm_parameter.al2023.value
+  instance_type          = var.instance_type
+  subnet_id              = aws_subnet.public.id
+  vpc_security_group_ids = [aws_security_group.web.id]
+  iam_instance_profile   = aws_iam_instance_profile.instance.name
+  monitoring             = true
+  ebs_optimized          = true
 
   # IMDSv2 obligatoire, et inaccessible depuis les conteneurs (une seule saut réseau).
   metadata_options {
