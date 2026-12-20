@@ -11,6 +11,8 @@
 	header -Server
 
 	handle /api/* {
+		# Réponses de l'API lisibles par ce site seulement (ZAP 90004, isolation Spectre).
+		header Cross-Origin-Resource-Policy same-origin
 		reverse_proxy api:8080
 	}
 
