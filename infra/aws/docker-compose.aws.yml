@@ -8,6 +8,8 @@ services:
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      # Le filtre d'hôtes de l'API n'accepte que le nom public, transmis tel quel par Caddy.
+      AllowedHosts: ${SITE_HOST}
     ports: !reset []
 
   web:

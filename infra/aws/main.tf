@@ -75,6 +75,9 @@ resource "aws_security_group" "web" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
+  # Le serveur doit joindre GitHub, Docker Hub, AWS (SSM) et Let's Encrypt, dont les adresses changent :
+  # impossible de les figer. La sortie est donc limitée aux seuls ports 80 et 443.
+  #trivy:ignore:AVD-AWS-0104
   egress {
     description = "HTTPS sortant : paquets, images Docker, depot Git, SSM, Lets Encrypt"
     from_port   = 443
@@ -83,6 +86,7 @@ resource "aws_security_group" "web" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
+  #trivy:ignore:AVD-AWS-0104
   egress {
     description = "HTTP sortant : miroirs de paquets Amazon Linux"
     from_port   = 80
