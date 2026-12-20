@@ -12,6 +12,10 @@ RUN npm run build \
     && sed -i "s|__API_URL__|${VITE_API_URL}|g" nginx.conf
 
 FROM nginxinc/nginx-unprivileged:stable-alpine
+# L'image de base n'est pas reconstruite assez souvent : le scan Trivy de l'image déployée
+# (20 décembre) y a trouvé nginx et des paquets Alpine vulnérables, déjà corrigés en amont.
+USER root
+RUN apk upgrade --no-cache
 COPY --from=build /app/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 USER 101

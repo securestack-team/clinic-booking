@@ -20,7 +20,7 @@ services:
     ports: !reset []
 
   caddy:
-    image: caddy:2.10.2-alpine
+    image: caddy:2.11.9-alpine
     environment:
       SITE_HOST: ${SITE_HOST}
     ports:
