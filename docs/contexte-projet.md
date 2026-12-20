@@ -1,9 +1,8 @@
 # Contexte complet du projet : pipeline DevSecOps augmentée par IA
 
-> **Comment utiliser ce fichier :** colle-le au début de ta conversation avec ton assistant IA
-> (Claude, ChatGPT…) ou mets-le dans un fichier `CLAUDE.md` / `AGENTS.md` dans ton dossier de
-> travail. Lis aussi la section de ton rôle (partie 3).
-> Pour les tâches de cette semaine, utilise en plus `contexte-mercredi-14-oct.md`.
+Document de cadrage partagé par l'équipe au lancement (octobre 2026) : objectif, stack, règles,
+rôles. Certaines cibles ont changé depuis (Container Apps au lieu d'AKS, Azure Monitor au lieu de
+Prometheus/Grafana) : voir le README et `docs/threat-model-v2.md`.
 
 ---
 
@@ -65,7 +64,7 @@ secret dans Key Vault → revue → merge → pipeline verte → déploiement.
 | Cloud | Azure (Azure for Students) : AKS, ACR, Azure Database for PostgreSQL, Key Vault |
 | IaC | Terraform (scanné par Checkov) + manifests Kubernetes |
 | Rapports de sécurité | SARIF 2.1.0 |
-| LLM de l'agent IA | GitHub Models ou Gemini (à décider) |
+| LLM de l'agent IA | Gemini |
 
 Pourquoi un repo public : CodeQL, le secret scanning et la push protection sont gratuits, et
 les minutes GitHub Actions sont illimitées sur les runners standards. Un repo privé
@@ -164,7 +163,7 @@ Dépendances :
 
 - Idée de l'application. Proposition : prise de rendez-vous en clinique, avec les rôles
   patient / médecin / admin.
-- LLM de l'agent IA : GitHub Models ou Gemini.
+- LLM de l'agent IA : Gemini.
 - Nom de l'organisation GitHub.
 - Date de la soutenance.
 
@@ -271,8 +270,7 @@ apparaissent dans l'onglet Security, et une faille grave bloque le merge.
 - Token avec permissions minimales.
 
 **LLM**
-- GitHub Models : `GITHUB_TOKEN` + permission `models: read`.
-- Ou Gemini : clé dans les secrets GitHub.
+- Gemini : clé dans les secrets GitHub (`GEMINI_API_KEY`).
 
 **Terminé quand :** sur chaque PR, un commentaire clair liste les findings dédupliqués, triés par
 Risk Score, avec une recommandation pour chacun.
@@ -340,16 +338,3 @@ pipeline et attend une validation humaine.
 sont protégés et testés, et aucune vulnérabilité High/Critical n'est ouverte.
 
 ---
-
-## 4. Consignes pour l'assistant IA
-
-- Réponds en français, explique simplement et donne des étapes concrètes.
-- Respecte les règles de la partie 2 ; signale-moi si une demande les enfreint.
-- Reste dans mon périmètre. Si une tâche touche le module d'un autre membre, dis-moi à qui en
-  parler au lieu de le faire à sa place.
-- Propose des changements petits, testables, adaptés à une PR.
-- Pour chaque fonctionnalité, pense sécurité :
-  - quelle menace ?
-  - quel contrôle ?
-  - quel outil la détecte dans la pipeline ?
-  - quelle preuve garder pour le rapport ?

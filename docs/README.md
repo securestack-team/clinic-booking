@@ -83,7 +83,7 @@ répétition de la démo. Elle est **fermée sans merge** et sa branche est supp
 
 ### Étape 1 : lecture et état des lieux
 
-1. Lecture de `contexte-mercredi-14-oct.md` (le plan de la semaine) et de `AGENTS.md` (le
+1. Lecture de `contexte-mercredi-14-oct.md` (le plan de la semaine) et de `contexte-projet.md` (le
    contexte complet du projet).
 2. Lecture de tous les fichiers du repo : `README.md`, `.gitignore`,
    `.pre-commit-config.yaml`, `.github/dependabot.yml`, le modèle de PR, `ci.yml` et
@@ -543,7 +543,7 @@ Onze contrôles ont été désactivés temporairement, un par un. À chaque fois
 
 | # | Découverte | Conséquence |
 |---|---|---|
-| 1 | **GitHub Models a été arrêté le 30 juillet 2026.** Son API répond « OK » à tout | Il ne reste que Gemini. `AGENTS.md` cite encore GitHub Models : à corriger |
+| 1 | **GitHub Models a été arrêté le 30 juillet 2026.** Son API répond « OK » à tout | Il ne reste que Gemini. `contexte-projet.md` cite encore GitHub Models : à corriger |
 | 2 | **La push protection bloque la paire de clés AWS, pas l'identifiant seul** | La démo se fait en deux temps |
 | 3 | **Supprimer un secret dans un nouveau commit ne suffit pas** : Gitleaks lit l'historique | Il faut révoquer, puis réécrire l'historique de la branche |
 | 4 | **Gitleaks scanne toutes les branches du repo** (6 commits scannés pour une PR d'un commit) | Une branche avec un secret met les PR de tout le monde au rouge |
@@ -607,7 +607,7 @@ Onze contrôles ont été désactivés temporairement, un par un. À chaque fois
 | 8 | Ajouter `python` aux langages CodeQL | Hajar |
 | 9 | Décider si Gitleaks doit se limiter à l'historique de la PR | Hajar |
 | 10 | Vérifier la pipeline après le passage à Ubuntu 26 (19 octobre) | Hajar |
-| 11 | Corriger `AGENTS.md` : GitHub Models n'existe plus | Ali |
+| 11 | Corriger `contexte-projet.md` : GitHub Models n'existe plus | Ali |
 | 12 | Donner accès au repo à tous les membres | Ali |
 | 13 | Squelette de l'API, authentification, endpoints | Freddy |
 | 14 | Tests de sécurité xUnit : 403, 401, 429, 400 (plan dans `docs/README-module-abdedaym.md`) | Abdedaym + Freddy |
