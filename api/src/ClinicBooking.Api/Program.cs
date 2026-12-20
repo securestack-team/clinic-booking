@@ -131,6 +131,12 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 await DoctorSeeder.SeedDoctorsAsync(app.Services, app.Configuration);
 
 app.UseExceptionHandler();
+// Empêche le navigateur de deviner le type d'une réponse (constat ZAP 10021).
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    await next();
+});
 app.UseRouting();
 app.UseCors("frontend");
 app.UseAuthentication();

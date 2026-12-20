@@ -132,6 +132,20 @@ public sealed class BaselineSecurityTests : IClassFixture<TestApplicationFactory
         Assert.True(response.Headers.Contains("Strict-Transport-Security"));
     }
 
+    // Menace : le navigateur interprète une réponse JSON comme du HTML ou du script (MIME sniffing).
+    // Contrôle : X-Content-Type-Options: nosniff sur toutes les réponses, y compris les erreurs.
+    [Theory]
+    [InlineData("/api/ping")]
+    [InlineData("/route-inexistante")]
+    public async Task Responses_SendNoSniffHeader(string path)
+    {
+        using var client = _factory.CreateClient();
+        using var response = await client.GetAsync(path);
+
+        Assert.True(response.Headers.TryGetValues("X-Content-Type-Options", out var values));
+        Assert.Equal("nosniff", Assert.Single(values));
+    }
+
     // Menace : un site tiers appelle l'API depuis le navigateur d'un patient connecté.
     // Contrôle : CORS limité au site web. Un autre site ne doit jamais être autorisé.
     [Fact]
