@@ -1,5 +1,8 @@
 /* Clinic screens, built only from the Agentflow tokens and primitives (tokens.css, agentflow.css). */
 html, body, #root { height: 100%; }
+/* Inter applies tabular widths to hyphens too, so tabular figures are kept to the places that show numbers. */
+body { font-feature-settings: "cv11", "ss03"; }
+.metric, .count, .stat-value, .bar-value, .hbar-value, .legend-value, .date-day, .wn, .time-tile, .slot-time, .sheet-when { font-variant-numeric: tabular-nums; }
 body { background: var(--frame); }
 h1, h2, p { margin: 0; }
 a { color: var(--accent); text-decoration: none; }
