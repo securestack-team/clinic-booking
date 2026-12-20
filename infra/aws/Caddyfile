@@ -1,5 +1,11 @@
 # Certificat HTTPS automatique (Let's Encrypt) pour SITE_HOST ; le port 80 ne fait que rediriger.
 {$SITE_HOST} {
+	# Journal d'accès JSON vers CloudWatch (Caddy masque les en-têtes Authorization et Cookie).
+	log {
+		output stdout
+		format json
+	}
+
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000"
 	header -Server
