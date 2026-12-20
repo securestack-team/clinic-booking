@@ -26,6 +26,25 @@ terraform apply -var git_ref=main
 La sortie `url` donne l'adresse (`https://<ip>.sslip.io`). Le premier démarrage (Docker, compilation de l'API
 et du site) prend environ 10 minutes ; il est journalisé dans `/var/log/clinic-deploy.log`.
 
+## Déploiement continu
+
+Chaque fusion sur `main` lance `.github/workflows/deploy-aws.yml` :
+
+1. même barrière que le déploiement Azure : branche `main` uniquement, CI et Security réussis sur le SHA exact ;
+2. connexion par OIDC au rôle `clinic-demo-github-deploy` (`deploy_role.tf`), qui n'accepte que l'environnement
+   GitHub `aws-demo`, lui-même restreint à `main` ; le rôle ne peut qu'envoyer une commande SSM à ce serveur ;
+3. sur le serveur, `deploy.sh` construit les images, les scanne avec Trivy (échec sur High/Critical corrigeables)
+   **avant** de remplacer les conteneurs, puis vérifie `/health` ;
+4. le workflow DAST scanne ensuite l'URL publique (`STAGING_URL`).
+
+Variables de dépôt : `AWS_DEPLOY_ROLE_ARN`, `AWS_INSTANCE_ID`, `AWS_REGION`, `STAGING_URL` (aucun secret).
+
+## Surveillance
+
+`monitoring.tf` : journaux d'accès Caddy vers CloudWatch Logs, alarmes 401 / 403 / 429 / 5xx (mêmes seuils
+qu'Azure), sonde HTTPS Route 53 sur `/health`, alarme CPU, récupération automatique de l'instance, e-mails SNS
+(`-var alert_email=...` à l'apply, l'abonnement doit être confirmé depuis la boîte mail).
+
 ## Administrer
 
 ```bash
