@@ -3,6 +3,12 @@
 set -euo pipefail
 exec > >(tee -a /var/log/clinic-deploy.log) 2>&1
 
+# L'adresse publique (Elastic IP) est associée quelques secondes après le démarrage : attendre Internet.
+for _ in $(seq 1 60); do
+  curl -fsS -m 5 -o /dev/null https://github.com && break
+  sleep 5
+done
+
 # Docker et ses extensions Compose et Buildx (versions figées).
 dnf install -y docker git
 systemctl enable --now docker
