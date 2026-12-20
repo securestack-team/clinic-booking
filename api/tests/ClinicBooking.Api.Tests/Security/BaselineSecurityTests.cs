@@ -146,6 +146,26 @@ public sealed class BaselineSecurityTests : IClassFixture<TestApplicationFactory
         Assert.Equal("nosniff", Assert.Single(values));
     }
 
+    // L'erreur 500 passe par UseExceptionHandler, qui vide les en-têtes de la réponse :
+    // l'en-tête doit pourtant être présent sur la réponse ProblemDetails.
+    [Fact]
+    public async Task UnhandledError_SendsNoSniffHeader()
+    {
+        using var factory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
+            builder.ConfigureServices(services =>
+                services.AddSingleton<IStartupFilter, ThrowingEndpointStartupFilter>());
+        });
+        using var client = factory.CreateClient();
+        using var response = await client.GetAsync(BoomPath);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.True(response.Headers.TryGetValues("X-Content-Type-Options", out var values));
+        Assert.Equal("nosniff", Assert.Single(values));
+    }
+
     // Menace : un site tiers appelle l'API depuis le navigateur d'un patient connecté.
     // Contrôle : CORS limité au site web. Un autre site ne doit jamais être autorisé.
     [Fact]
