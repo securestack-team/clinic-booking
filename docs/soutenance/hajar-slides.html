@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Hajar ELASRI : Security Engine et CI/CD</title>
+<style>
+@page{size:338mm 190mm;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#e6e9ee;color:#17233a;font-family:"Segoe UI",Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.s{width:338mm;height:190mm;padding:17mm 22mm;background:#fff;position:relative;page-break-after:always;overflow:hidden}
+.s:last-child{page-break-after:auto}
+@media screen{.s{margin:16px auto}}
+h1{font-size:40px;line-height:1.15;margin:0 0 9mm;max-width:280mm}
+p,li,td,th{font-size:26px;line-height:1.4}
+.lead{font-size:30px;max-width:250mm;margin:0 0 8mm}
+.f{position:absolute;left:22mm;right:22mm;bottom:9mm;font-size:16px;color:#5a6780;display:flex;justify-content:space-between}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;color:#5a6780;font-weight:600;font-size:20px;padding:0 5mm 2.5mm 0}
+td{border-top:1px solid #d5dae3;padding:3mm 5mm 3mm 0;vertical-align:top}
+.cover{background:#17233a;color:#fff}.cover h1{font-size:58px;margin-top:38mm}.cover .f{color:#b9c3d6}.cover .lead{color:#dbe2ee}
+.flow{display:grid;grid-template-columns:34mm 1fr 42mm 42mm 42mm;gap:9mm;align-items:center}
+.b{border:2px solid #2b4a8b;border-radius:3mm;padding:4mm;font-size:19px;text-align:center;position:relative}
+.flow>*:not(:last-child)::after{content:"→";position:absolute;right:-8mm;top:50%;transform:translateY(-50%);font-size:26px;color:#2b4a8b}
+.flow>*{position:relative}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:3mm}.par .b{border-color:#9fb0d0;padding:3mm}
+.gate{background:#b3261e;border-color:#b3261e;color:#fff;font-weight:600}
+.red{color:#b3261e;font-weight:700}.green{color:#1b6e3c;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12mm}
+.two h2{font-size:29px;margin:0 0 3mm}.two ul{margin:0;padding-left:7mm}.two li{margin-bottom:3mm}
+.bar{display:grid;grid-template-columns:62mm 1fr 22mm;gap:4mm;align-items:center;margin-bottom:3.2mm;font-size:20px}
+.bar i{display:block;height:8mm;background:#2b4a8b;border-radius:1mm}.bar.o i{background:#9fb0d0}
+</style></head><body>
+<section class="s cover"><h1>Security Engine et CI/CD</h1><p class="lead">Une faille grave ne doit pas pouvoir entrer dans main.</p><div class="f"><span>Hajar ELASRI, projet Clinic Booking, décembre 2026</span><span>1 / 7</span></div></section>
+
+<section class="s"><h1>Chaque Pull Request est contrôlée avant la revue</h1>
+<div class="flow"><div class="b">Pull Request</div>
+<div class="par"><div class="b">Build et tests</div><div class="b">Code<br>CodeQL, Semgrep</div><div class="b">Secrets<br>Gitleaks</div><div class="b">Dépendances<br>Trivy, NuGet</div><div class="b">Infrastructure<br>Checkov, Hadolint</div><div class="b">API en marche<br>OWASP ZAP</div></div>
+<div class="b">Rapports SARIF<br>et triage IA</div><div class="b gate">Quality gate</div><div class="b">Revue humaine<br>puis merge</div></div>
+<p style="margin-top:12mm">La quality gate suit la sévérité des scanners. L'IA aide à prioriser, elle ne débloque rien. ZAP se lance quand l'API change, avec son propre rapport.</p>
+<div class="f"><span>Workflows ci.yml, security.yml et dast.yml</span><span>2 / 7</span></div></section>
+
+<section class="s"><h1>Aucun scanner ne voit tout</h1>
+<table><tr><th>Risque</th><th>Outil</th><th>Ce qu'il cherche</th></tr>
+<tr><td>Code</td><td>CodeQL</td><td>Trajet d'une donnée dangereuse</td></tr>
+<tr><td>Code</td><td><b>Semgrep</b></td><td>Motifs dangereux</td></tr>
+<tr><td>Secrets</td><td>Gitleaks</td><td>Clés et mots de passe</td></tr>
+<tr><td>Paquets et réglages</td><td>Trivy</td><td>CVE et mauvais réglages</td></tr>
+<tr><td>Terraform et Dockerfile</td><td><b>Checkov, Hadolint</b></td><td>Infrastructure mal protégée</td></tr>
+<tr><td>API en fonctionnement</td><td>OWASP ZAP (Ali)</td><td>Réponses et en-têtes vulnérables</td></tr></table>
+<div class="f"><span>En gras : mes ajouts (PR #24 et #35). Base initiale de la pipeline : Ali.</span><span>3 / 7</span></div></section>
+
+<section class="s"><h1>Deux vraies erreurs arrêtées avant main</h1>
+<table><tr><th style="width:52mm">Pull Request</th><th>Détection par Trivy</th><th style="width:44mm">Pipeline</th><th>Correction</th></tr>
+<tr><td>#49<br>Infrastructure Azure</td><td><span class="red">CRITICAL</span> AZU-0047<br>Réseau ouvert à toutes les adresses IP</td><td class="red">Bloquée</td><td>Accès limité au load balancer,<br><span class="green">checks verts, mergée</span></td></tr>
+<tr><td>#48<br>Site web</td><td><span class="red">HIGH</span> DS-0002<br>Aucun utilisateur non-root déclaré</td><td class="red">Bloquée</td><td>USER 101 ajouté,<br><span class="green">checks verts, mergée</span></td></tr></table>
+<p style="margin-top:9mm">Ces erreurs étaient dans de vraies PR, pas dans une démonstration.</p>
+<div class="f"><span>Runs 46728067311 et 46725380462, 1er décembre 2026</span><span>4 / 7</span></div></section>
+
+<section class="s"><h1>La pipeline est aussi une cible</h1>
+<div class="two"><div><h2>La menace</h2><p>Une PR modifie le code de l'agent IA pour voler la clé Gemini pendant son exécution.</p></div>
+<div><h2>Ma réponse (PR #36)</h2><p>L'agent s'exécute depuis la version déjà approuvée. Le code de la PR est seulement lu.</p></div></div>
+<h2 style="font-size:29px;margin:11mm 0 3mm">Autres protections</h2>
+<ul style="margin:0;padding-left:7mm"><li>Permissions minimales, ajoutées job par job</li><li>Actions externes épinglées par SHA</li><li>Secret scanning et push protection activés</li></ul>
+<div class="f"><span>security.yml, job ai-triage</span><span>5 / 7</span></div></section>
+
+<section class="s"><h1>3 minutes d'attente pour 6 min 30 de contrôles</h1>
+<div class="bar"><span>CodeQL C#</span><i style="width:100%"></i><span>108 s</span></div>
+<div class="bar"><span>CodeQL JS/TS</span><i style="width:50%"></i><span>54 s</span></div>
+<div class="bar"><span>Trivy</span><i style="width:39.8%"></i><span>43 s</span></div>
+<div class="bar"><span>CodeQL Actions</span><i style="width:37%"></i><span>40 s</span></div>
+<div class="bar"><span>Semgrep</span><i style="width:33.3%"></i><span>36 s</span></div>
+<div class="bar"><span>Checkov</span><i style="width:25.9%"></i><span>28 s</span></div>
+<div class="bar"><span>Gitleaks</span><i style="width:19.4%"></i><span>21 s</span></div>
+<div class="bar"><span>Hadolint</span><i style="width:16.7%"></i><span>18 s</span></div>
+<div class="bar o"><span>Agent IA</span><i style="width:13.9%"></i><span>15 s</span></div>
+<p style="margin-top:6mm">Les scans tournent en parallèle. CodeQL C# fixe la durée totale.</p>
+<div class="f"><span>Workflow Security : médianes sur 29 runs réussis, du 10 au 18 décembre 2026</span><span>6 / 7</span></div></section>
+
+<section class="s"><h1>La pipeline bloque, mais ne prouve pas tout</h1>
+<div class="two"><div><h2>Ce qui fonctionne</h2><ul><li>Les alertes High et Critical de Trivy bloquées</li><li>Des résultats réunis au format SARIF</li><li>Une revue humaine obligatoire</li></ul></div>
+<div><h2>Ce qui reste à faire</h2><ul><li>Rendre Semgrep, Checkov et Hadolint bloquants (PR #93, en revue)</li><li>Scanner le staging Azure avec ZAP</li><li>Analyser l'application mobile avec MobSF</li></ul></div></div>
+<p class="lead" style="margin-top:12mm">Une pipeline verte ne signifie pas zéro faille.</p>
+<div class="f"><span>État au 20 décembre 2026</span><span>7 / 7</span></div></section>
+</body></html>
