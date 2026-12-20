@@ -473,7 +473,7 @@ Comment ils fonctionnent :
 | Corriger dans la même PR → pipeline verte | Oui | Run 38322924524 |
 | Captures d'écran de chaque étape | En partie : 3 sur 7 | `docs/captures/` ; les 4 autres demandent d'être connecté ou de rejouer la démo |
 
-### AGENTS.md (remédiation)
+### contexte-projet.md (remédiation)
 
 | Demande | Fait ? | Où |
 |---|---|---|

@@ -14,7 +14,7 @@ présenter, et à savoir ce qu'il reste à faire.
 3. [Partie 1 : le threat model v1](#3-partie-1--le-threat-model-v1)
 4. [Partie 2 : l'agent IA de sécurité](#4-partie-2--lagent-ia-de-sécurité)
 5. [Les tests](#5-les-tests)
-6. [Ce qui est demandé dans AGENTS.md et où c'est fait](#6-ce-qui-est-demandé-dans-agentsmd-et-où-cest-fait)
+6. [Ce qui est demandé dans contexte-projet.md et où c'est fait](#6-ce-qui-est-demandé-dans-contexte-projetmd-et-où-cest-fait)
 7. [Ce qui n'a pas pu être vérifié](#7-ce-qui-na-pas-pu-être-vérifié)
 8. [Ce qu'il reste à faire, et par qui](#8-ce-quil-reste-à-faire-et-par-qui)
 9. [Questions probables à la soutenance](#9-questions-probables-à-la-soutenance)
@@ -469,7 +469,7 @@ repo.
 
 ---
 
-## 6. Ce qui est demandé dans AGENTS.md et où c'est fait
+## 6. Ce qui est demandé dans contexte-projet.md et où c'est fait
 
 | Demande | Fait ? | Où |
 |---|---|---|
@@ -526,7 +526,7 @@ règles CodeQL.
 | 4 | Ajouter le secret `GEMINI_API_KEY` au repo | Ali (admin) | Le triage LLM |
 | 5 | Ajouter le job `ai-triage` dans `security.yml` (prêt dans `security/agent/README.md`) | Ali cette semaine, puis Hajar | L'agent ne tourne pas sur les PR |
 | 6 | Ajouter `python` aux langages CodeQL | Hajar | Le scan du code de l'agent |
-| 7 | Corriger `AGENTS.md` : GitHub Models n'existe plus | Ali | Rien, mais évite une confusion |
+| 7 | Corriger `contexte-projet.md` : GitHub Models n'existe plus | Ali | Rien, mais évite une confusion |
 | 8 | Confirmer l'idée de l'application | Toute l'équipe | Les exemples T1 et T5 |
 | 9 | Brancher la remédiation sur `triage.json` | Abdedaym | La remédiation automatique |
 | 10 | Refaire le diagramme dans OWASP Threat Dragon, export PNG | Mohammed | Le threat model v2 |

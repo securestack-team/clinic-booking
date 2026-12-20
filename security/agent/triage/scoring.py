@@ -28,7 +28,7 @@ MIN_CONFIDENCE = 0.5
 CORROBORATED_CONFIDENCE = 0.8  # trouvé par 2 outils ou plus : un faux positif est peu probable
 
 _TEST_MARKERS = ("/tests/", "/test/", "/__tests__/", ".tests/", ".test.", ".spec.")
-# Premier préfixe qui correspond. Les chemins viennent de la structure du repo (AGENTS.md).
+# Premier préfixe qui correspond. Les chemins viennent de la structure du repo (docs/contexte-projet.md).
 _EXPOSURE_BY_PREFIX = (
     ("api/", 1.0),  # API publique, données des patients
     ("web/", 0.9),  # s'exécute dans le navigateur des utilisateurs
