@@ -1,0 +1,151 @@
+# Déploiement continu vers l'environnement de démonstration AWS (infra/aws/).
+# Ne déploie que depuis main, et uniquement après succès de CI et Security sur le même SHA.
+# L'environnement GitHub `aws-demo` est restreint à la branche main ; le rôle AWS n'accepte
+# que cet environnement. Connexion par OIDC : aucune clé AWS n'est stockée dans GitHub.
+# Sur le serveur, infra/aws/deploy.sh construit les images, les scanne avec Trivy (échec sur
+# High/Critical corrigeables) avant de remplacer les conteneurs, puis vérifie /health.
+name: Deploy AWS demo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-aws-demo
+  cancel-in-progress: false
+
+jobs:
+  # Barrière identique à deploy.yml (Azure).
+  verify-gates:
+    name: Verify branch & CI/Security gates
+    # Ignoré tant que le rôle de déploiement AWS n'est pas configuré (variable de dépôt).
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET_REF: ${{ github.ref }}
+      TARGET_SHA: ${{ github.sha }}
+      EVENT_NAME: ${{ github.event_name }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Vérifier que la branche est main
+        run: |
+          if [ "$TARGET_REF" != "refs/heads/main" ]; then
+            echo "::error::Déploiement refusé : la branche '$TARGET_REF' n'est pas 'refs/heads/main'."
+            exit 1
+          fi
+
+      - name: Attendre et vérifier CI et Security pour ce SHA
+        run: |
+          required_workflows="ci.yml security.yml"
+          max_attempts=40
+          sleep_seconds=15
+
+          for attempt in $(seq 1 "$max_attempts"); do
+            all_passed=true
+
+            for wf in $required_workflows; do
+              run_info=$(gh api \
+                "repos/${REPO}/actions/workflows/${wf}/runs?head_sha=${TARGET_SHA}&branch=main&per_page=10" \
+                --jq '.workflow_runs[0] | "\(.status // "missing") \(.conclusion // "none") \(.head_sha // "none")"' \
+                2>/dev/null || echo "missing none none")
+
+              read -r status conclusion run_sha <<< "$run_info"
+              echo "[tentative ${attempt}/${max_attempts}] ${wf} (sha=${TARGET_SHA}): status=${status} conclusion=${conclusion}"
+
+              if [ "$status" = "missing" ] || [ "$run_sha" != "$TARGET_SHA" ]; then
+                if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+                  echo "::error::Aucun run '${wf}' trouvé pour le commit ${TARGET_SHA} sur main."
+                  exit 1
+                fi
+                all_passed=false
+              elif [ "$status" = "completed" ]; then
+                if [ "$conclusion" != "success" ]; then
+                  echo "::error::Le workflow '${wf}' n'a pas réussi pour ${TARGET_SHA} (conclusion=${conclusion})."
+                  exit 1
+                fi
+              else
+                all_passed=false
+              fi
+            done
+
+            if [ "$all_passed" = "true" ]; then
+              echo "CI et Security ont réussi pour le commit exact ${TARGET_SHA}."
+              exit 0
+            fi
+
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              sleep "$sleep_seconds"
+            fi
+          done
+
+          echo "::error::Délai dépassé : CI et/ou Security sont absents ou encore en attente pour ${TARGET_SHA}."
+          exit 1
+
+  deploy:
+    name: Build, Scan & Deploy (AWS demo)
+    needs: verify-gates
+    if: github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: aws-demo
+      url: ${{ vars.STAGING_URL }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
+      TARGET_SHA: ${{ github.sha }}
+    steps:
+      - name: Identité AWS temporaire (OIDC)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: deploy-${{ github.run_id }}
+
+      - name: Déployer le commit sur le serveur (SSM)
+        run: |
+          if ! printf '%s' "$TARGET_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::SHA invalide." ; exit 1
+          fi
+          command_id=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "deploy ${TARGET_SHA:0:7}" \
+            --timeout-seconds 1800 \
+            --parameters "commands=[\"cd /opt/clinic\",\"git fetch --depth 1 origin ${TARGET_SHA}\",\"git reset --hard ${TARGET_SHA}\",\"bash infra/aws/deploy.sh\"]" \
+            --query Command.CommandId --output text)
+          echo "Commande SSM : $command_id"
+
+          status=Pending
+          for _ in $(seq 1 120); do
+            sleep 15
+            status=$(aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case "$status" in Pending|InProgress|Delayed) continue ;; *) break ;; esac
+          done
+
+          aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+            --query StandardOutputContent --output text
+          aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+            --query StandardErrorContent --output text | tail -40 >&2
+          if [ "$status" != "Success" ]; then
+            echo "::error::Déploiement en échec (statut SSM : $status)."
+            exit 1
+          fi
+
+      - name: Vérifier le site public
+        env:
+          SITE_URL: ${{ vars.STAGING_URL }}
+        run: |
+          curl -fsS "$SITE_URL/health"
+          curl -fsS -o /dev/null "$SITE_URL/login"

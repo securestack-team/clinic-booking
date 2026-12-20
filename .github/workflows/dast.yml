@@ -17,7 +17,7 @@ on:
   push:
     branches: [main]
   workflow_run:
-    workflows: ["Deploy Staging"]
+    workflows: ["Deploy Staging", "Deploy AWS demo"]
     types: [completed]
   workflow_dispatch:
 
