@@ -109,6 +109,8 @@ jobs:
         with:
           name: sarif-semgrep
           path: reports/semgrep.sarif
+      - name: Quality gate (échec sur ERROR)
+        run: python3 .github/scripts/sarif_gate.py reports/semgrep.sarif error
 
   checkov:
     name: Checkov (IaC)
@@ -133,6 +135,8 @@ jobs:
         with:
           name: sarif-checkov
           path: reports/checkov.sarif
+      - name: Quality gate (échec sur tout contrôle non justifié)
+        run: python3 .github/scripts/sarif_gate.py reports/checkov.sarif warning
 
   hadolint:
     name: Hadolint (Dockerfile)
@@ -142,11 +146,11 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Analyser le Dockerfile
+      - name: Analyser les Dockerfiles
         run: |
           mkdir -p reports
           docker run --rm -v "$PWD:/repo:ro" -w /repo hadolint/hadolint:v2.12.0 \
-            hadolint --no-fail --format sarif api/Dockerfile > reports/hadolint.sarif
+            hadolint --no-fail --format sarif api/Dockerfile web/Dockerfile > reports/hadolint.sarif
       - name: Upload SARIF
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
@@ -156,6 +160,8 @@ jobs:
         with:
           name: sarif-hadolint
           path: reports/hadolint.sarif
+      - name: Quality gate (échec sur ERROR)
+        run: python3 .github/scripts/sarif_gate.py reports/hadolint.sarif error
 
   codeql:
     name: CodeQL (${{ matrix.language }})
@@ -175,6 +181,9 @@ jobs:
             enabled: ${{ needs.detect.outputs.dotnet == 'true' }}
           - language: javascript-typescript
             enabled: ${{ needs.detect.outputs.js == 'true' }}
+          # Agent IA, remédiation et scripts de la pipeline.
+          - language: python
+            enabled: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: matrix.enabled
@@ -239,6 +248,23 @@ jobs:
             reports/triage.json
             reports/triage.md
           if-no-files-found: warn
+
+  agent-tests:
+    name: Agent tests (read-only)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # ai-triage exécute l'agent de la base approuvée : sans ce job, une PR qui modifie
+      # l'agent n'est jamais testée. Ici, ni secret ni droit d'écriture.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tests de l'agent de la PR
+        working-directory: security/agent
+        run: python3 -m unittest
+      - name: Tests de la quality gate SARIF
+        run: python3 -m unittest discover -s .github/scripts
 
   remediation-tests:
     name: Remediation tests (read-only)
