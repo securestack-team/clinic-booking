@@ -17,8 +17,8 @@ Un scanner qui trouve un problème grave rend un code d'erreur, donc le job éch
 refuse le merge si un check obligatoire échoue. Il faut les deux : le job rouge **et** le check obligatoire.
 
 ## 5. Quels checks sont obligatoires aujourd'hui ?
-Gitleaks, Trivy, CodeQL (actions, C#, JS/TS) et le build .NET avec ses tests. Après la PR #93, il faudra
-ajouter les nouveaux checks au ruleset.
+Quatorze : Gitleaks, Trivy, Semgrep, Checkov, Hadolint, CodeQL (actions, C#, JS/TS, Python), le build et
+les tests (.NET, web, mobile), et les tests de l'agent IA et de la remédiation.
 
 ## 6. L'IA peut-elle débloquer un merge ?
 Non. Elle aide à prioriser. Sur la démo #74, la CVE valait 3,4/10 pour l'agent mais restait High pour
@@ -59,14 +59,10 @@ Le hook local, la push protection et Gitleaks forment trois barrières. Si le se
 Le workflow est écrit, avec une connexion OIDC sans mot de passe stocké. Il est ignoré tant que les
 variables Azure ne sont pas configurées. Je ne présente donc aucune preuve de staging.
 
-## 16. Avez-vous utilisé l'IA pour écrire la pipeline ?
-Réponds honnêtement. Les PR récentes indiquent l'aide de Claude. L'important est de montrer que tu as
-relu, testé et compris : explique un job ligne par ligne.
-
-## 17. Le site web tournait-il en root ?
+## 16. Le site web tournait-il en root ?
 Non. L'image `nginx-unprivileged` utilise déjà un compte non-root, mais le Dockerfile ne le déclarait
 pas. Trivy lit le Dockerfile, pas l'image : il a donc demandé de l'écrire. Le choix est maintenant explicite.
 
-## 18. Que feriez-vous avec plus de temps ?
+## 17. Que feriez-vous avec plus de temps ?
 Scanner les images Docker sur chaque PR, lancer ZAP sur le staging, intégrer MobSF, puis produire un
 SBOM et signer les images.

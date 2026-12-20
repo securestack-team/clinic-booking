@@ -1,7 +1,6 @@
 # Contribution de Hajar ELASRI : Security Engine et CI/CD
 
-État au 20 décembre 2026. Les PR #93, #94 et #95 sont ouvertes, vertes et **en attente de revue** :
-ce qu'elles ajoutent est signalé comme tel et n'est pas encore dans `main`.
+État au 20 décembre 2026. Les PR #93, #94 et #95 ont été relues par Ali et mergées ce jour.
 
 ## 1. Mission
 
@@ -18,9 +17,9 @@ arrivent dans l'onglet Security au format SARIF, et qu'une faille grave bloque l
 | [#26](https://github.com/securestack-team/clinic-booking/pull/26) | Connexion des rapports SARIF à l'agent IA de Mohammed | Mergée |
 | [#35](https://github.com/securestack-team/clinic-booking/pull/35) | Checkov (Terraform, Kubernetes) et Hadolint | Mergée |
 | [#36](https://github.com/securestack-team/clinic-booking/pull/36) | Agent IA exécuté depuis la base approuvée | Mergée |
-| [#93](https://github.com/securestack-team/clinic-booking/pull/93) | CI web et mobile, CodeQL Python, gates Semgrep, Checkov et Hadolint | En revue |
-| [#94](https://github.com/securestack-team/clinic-booking/pull/94) | CODEOWNERS | En revue |
-| [#95](https://github.com/securestack-team/clinic-booking/pull/95) | Mesure de la durée de chaque job | En revue |
+| [#93](https://github.com/securestack-team/clinic-booking/pull/93) | CI web et mobile, CodeQL Python, gates Semgrep, Checkov et Hadolint | Mergée |
+| [#94](https://github.com/securestack-team/clinic-booking/pull/94) | CODEOWNERS | Mergée |
+| [#95](https://github.com/securestack-team/clinic-booking/pull/95) | Mesure de la durée de chaque job | Mergée |
 
 **Travail des autres membres sur la pipeline.** Ali a créé la structure initiale du repo et des
 workflows (Gitleaks, Trivy, CodeQL, build .NET), puis le scan ZAP (#64) et le déploiement (#50).
@@ -31,14 +30,17 @@ Abdedaym a ajouté PostgreSQL à la CI (#89) et corrigé la publication des corr
 | Pratique | Outil | Ce qu'il cherche | Bloque le merge ? |
 |---|---|---|---|
 | Shift-left | Gitleaks (pre-commit et CI) | Secrets, dans tout l'historique | Oui |
-| SAST | CodeQL (C#, JS/TS, Actions) | Failles dans le code | Oui |
-| SAST | Semgrep | Motifs dangereux | Après #93 et mise à jour du ruleset |
+| SAST | CodeQL (C#, JS/TS, Actions, Python) | Failles dans le code | Oui |
+| SAST | Semgrep | Motifs dangereux | Oui, depuis #93 |
 | Dépendances | Trivy, audit NuGet | CVE High et Critical | Oui |
-| Dépendances | `npm audit` | CVE High et Critical | Après #93 et mise à jour du ruleset |
+| Dépendances | `npm audit` | CVE High et Critical | Oui, depuis #93 |
 | IaC | Trivy | Mauvaises configurations | Oui |
-| IaC | Checkov, Hadolint | Terraform, Dockerfile | Après #93 et mise à jour du ruleset |
+| IaC | Checkov, Hadolint | Terraform, Dockerfile | Oui, depuis #93 |
 | DAST | OWASP ZAP | Failles de l'API en fonctionnement | Le job échoue sur High, mais n'est pas un check obligatoire |
 | Tests de sécurité | xUnit | 401, 403, 404, 409, 429 | Oui |
+
+**Vérification du ruleset.** Un job rouge ne suffit pas : le check doit aussi être obligatoire. Ali a
+ajouté au ruleset de `main` les jobs de #93. L'API GitHub en liste 14, contrôle fait le 20 décembre.
 
 ## 4. Preuves : des failles réellement bloquées
 
@@ -69,12 +71,10 @@ OpenAPI de l'API locale.
 
 Médianes sur 78 runs réussis, du 8 au 18 décembre : CI 1 min 06, Security 3 min 06, DAST 1 min 42.
 Security cumule 6 min 30 de travail, ramenées à 3 min 06 d'attente par le parallélisme. Le job le
-plus long est CodeQL C# (108 s). Méthode et détail : `docs/performance-pipeline.md` (PR #95).
+plus long est CodeQL C# (108 s). Méthode et détail : [`performance-pipeline.md`](performance-pipeline.md). Ces mesures précèdent la PR #93.
 
 ## 7. Limites
 
-- Tant que #93 n'est pas mergée, Semgrep, Checkov et Hadolint signalent sans bloquer. Ensuite, il faut
-  encore ajouter ces checks au ruleset de `main`.
 - Le scan Trivy des **images** Docker est écrit dans le déploiement, qui n'a jamais tourné : Azure
   n'est pas configuré. Aucune preuve de scan d'image n'est donc présentée.
 - ZAP n'a testé que l'API locale, pas un staging Azure.

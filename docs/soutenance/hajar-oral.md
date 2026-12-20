@@ -3,8 +3,6 @@
 Durée cible : **5 minutes** avec les démonstrations (le texte seul prend environ 3 min 30). Slides : `hajar-slides.pdf`.
 Reformule avec tes mots : le jury doit sentir que tu expliques, pas que tu lis.
 
-> **Avant de passer :** vérifie si les PR #93, #94 et #95 sont mergées, puis adapte les slides 6 et 7.
-
 ## Slide 1 : mon rôle (30 s)
 
 « Je suis responsable du moteur de sécurité et de la CI/CD. Mon objectif tient en une phrase : une
@@ -54,8 +52,8 @@ secondes. L'agent IA n'ajoute qu'une quinzaine de secondes. »
 
 ## Slide 7 : bilan et limites (35 s)
 
-« La pipeline bloque de vraies failles, mais elle a des limites. Semgrep, Checkov et Hadolint signalaient
-sans bloquer : ma PR 93 corrige ce point. Le scan sur Azure et MobSF restent à faire. Et une pipeline
+« La pipeline bloque de vraies failles, mais elle a des limites. Jusqu'à ma PR 93,
+Semgrep, Checkov et Hadolint signalaient sans bloquer ; maintenant, ils bloquent. Le scan sur Azure et MobSF restent à faire. Et une pipeline
 verte ne prouve pas qu'il n'y a aucune faille : c'est pour cela que la revue humaine reste obligatoire. »
 
 ## Onglets à préparer
