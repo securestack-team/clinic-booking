@@ -8,6 +8,11 @@
 		reverse_proxy api:8080
 	}
 
+	# Sonde de santé de l'API (utilisée par le DAST avant le scan).
+	handle /health {
+		reverse_proxy api:8080
+	}
+
 	handle {
 		reverse_proxy web:8080
 	}

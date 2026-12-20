@@ -1,7 +1,8 @@
 # DAST : OWASP ZAP attaque l'API en fonctionnement (scan d'API piloté par le fichier OpenAPI).
 # - zap-local   : à chaque PR touchant l'API et sur main. L'API (mode Production) et PostgreSQL
 #                 tournent dans le runner via docker compose ; aucun secret du repo n'est utilisé.
-# - zap-staging : après un déploiement réussi (ou à la main), si la variable STAGING_URL existe.
+# - zap-staging : après un déploiement réussi (ou à la main), si la variable STAGING_URL existe
+#                 (aujourd'hui l'environnement de démonstration AWS, voir infra/aws/).
 # Le scan est authentifié : un compte patient jetable est créé et son JWT est envoyé par ZAP.
 # Quality gate : le job échoue si ZAP trouve une alerte de risque High.
 name: DAST
@@ -105,7 +106,7 @@ jobs:
         run: docker compose down -v
 
   zap-staging:
-    name: OWASP ZAP (staging Azure)
+    name: OWASP ZAP (staging)
     needs: zap-local
     if: >-
       vars.STAGING_URL != '' &&
@@ -150,7 +151,7 @@ jobs:
 
       - name: Quality gate (alertes High)
         run: |
-          python3 .github/scripts/zap_summary.py reports/zap/zap-staging.json "OWASP ZAP : staging Azure"
+          python3 .github/scripts/zap_summary.py reports/zap/zap-staging.json "OWASP ZAP : staging"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
