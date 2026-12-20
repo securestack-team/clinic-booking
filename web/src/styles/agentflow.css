@@ -1,0 +1,533 @@
+/* Primitives and layout from the Agentflow design system (components/bundle.css), unchanged. */
+:root,
+[data-theme="light"] {
+  --ui: var(--font-ui);
+  --code: var(--font-code);
+  --tint: 12%;
+  --well-border: rgb(0 0 0 / 0.08) rgb(0 0 0 / 0.07) rgb(0 0 0 / 0.05);
+  --track-border: var(--well-border);
+  --key-sheen: none;
+  --ease-out: cubic-bezier(0.17, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.66, 0, 0.34, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.35, 1.55, 0.65, 1);
+  --press: 160ms;
+  --dur-fast: 150ms;
+  --dur-normal: 200ms;
+  --dur-slow: 280ms;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --tint: 20%;
+  --well-border: transparent;
+  --track-border: transparent;
+  --key-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0) 75%);
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 var(--ui);
+  font-feature-settings: "cv11", "ss03", "tnum";
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.005em;
+}
+
+/* keys: a flat face, a rim where the light catches, a faint wide shadow */
+.button {
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  border: 1px solid var(--rim);
+  background: var(--key-sheen), var(--key-bg);
+  box-shadow: var(--shadow-raised);
+  border-radius: var(--r-sm);
+  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition:
+    background var(--dur-fast) var(--ease-smooth),
+    border-color var(--dur-fast) var(--ease-smooth),
+    transform var(--press) var(--ease-out);
+  white-space: nowrap;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.button:hover { background: var(--key-sheen), var(--key-bg-hover); }
+.button:active:not(:disabled) { transform: scale(0.97); }
+.button:disabled { opacity: 0.4; cursor: not-allowed; }
+.button.primary {
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+  border-color: var(--primary-rim);
+  box-shadow: var(--shadow-primary);
+  font-weight: 600;
+}
+.button.primary:hover { background: var(--primary-hover); }
+.button.quiet {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--dim);
+}
+.button.quiet:hover { color: var(--text); background: var(--bg-2); }
+.button.danger { color: var(--err); }
+.button.danger:hover { border-color: var(--err); }
+.button.small { padding: 3px 9px; font-size: 12px; }
+.button.key { width: 32px; height: 32px; padding: 0; flex: none; }
+.button svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
+
+/* segmented control: a well holding one raised key */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--sunken);
+  border: 1px solid;
+  border-color: var(--track-border);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-track);
+}
+.seg button {
+  font: inherit;
+  height: 22px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--faint);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: calc(var(--r-sm) - 3px);
+  cursor: pointer;
+}
+.seg button:hover { color: var(--text); }
+.seg button[aria-checked="true"] {
+  color: var(--text);
+  background: var(--key-bg);
+  border-color: var(--rim);
+  box-shadow: var(--shadow-raised);
+}
+
+/* fields: wells pressed into the surface */
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--dim);
+  font-weight: 500;
+}
+.input {
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--text);
+  box-sizing: border-box;
+  width: 100%;
+  background: var(--sunken);
+  border: 1px solid;
+  border-color: var(--well-border);
+  box-shadow: var(--shadow-well);
+  border-radius: var(--r-sm);
+  padding: 7px 10px;
+  outline: none;
+}
+.input::placeholder { color: var(--faint); }
+.input:focus,
+.input.focus {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-well), 0 0 0 3px var(--accent-soft);
+}
+.field .error { font-weight: 400; color: var(--err); }
+
+/* tags: one tone per meaning; --tone draws, --tone-ink writes */
+.tag.blue { --tone: var(--blue); --tone-ink: var(--blue-ink); }
+.tag.amber { --tone: var(--amber); --tone-ink: var(--amber-ink); }
+.tag.green { --tone: var(--green); --tone-ink: var(--green-ink); }
+.tag.red { --tone: var(--red); --tone-ink: var(--red-ink); }
+.tag.violet { --tone: var(--violet); --tone-ink: var(--violet-ink); }
+.tag.slate { --tone: var(--slate); --tone-ink: var(--slate-ink); }
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--r-xs);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--tone-ink);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tone) calc(var(--tint) + 8%), transparent),
+    color-mix(in srgb, var(--tone) var(--tint), transparent)
+  );
+  box-shadow:
+    inset 0 0 0 0.5px color-mix(in srgb, var(--tone) calc(var(--tint) + 14%), transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--tone) 28%, transparent);
+}
+
+/* pills: the live status of a run */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 -1px 0 rgb(0 0 0 / 0.14);
+}
+.pill.running { color: var(--blue-ink); background: color-mix(in srgb, var(--blue) 16%, transparent); }
+.pill.waiting { color: var(--amber-ink); background: color-mix(in srgb, var(--amber) 20%, transparent); }
+.pill.failed { color: var(--red-ink); background: color-mix(in srgb, var(--red) 14%, transparent); }
+
+/* chips and counts */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 1px 7px;
+  border: 1px solid var(--line-2);
+  color: var(--dim);
+  background: var(--bg-2);
+  white-space: nowrap;
+  line-height: 18px;
+}
+.count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--r-xs);
+  background: var(--sunken);
+  box-shadow: var(--shadow-well);
+  color: var(--dim);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* cards: widgets on the content panel */
+.card {
+  background: var(--bg-1);
+  border: 1px solid var(--card-rim);
+  box-shadow: var(--shadow-card);
+  border-radius: var(--r-xl);
+  padding: 14px;
+}
+.card h2 { margin: 0 0 6px; font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+.metric {
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────────── shell: the frame, the rail, the recessed panel ─────────────
+   The header sits on the frame with the rail, so the frame wraps the
+   content in an L; only the page is the recessed panel. */
+.shell {
+  --rail-width: 232px;
+  background: var(--frame);
+  display: grid;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  overflow: clip;
+  transition: grid-template-columns 260ms var(--ease-drawer);
+}
+.shell.mini { --rail-width: 64px; }
+.rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px 12px;
+  gap: 2px;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+.rail .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding-left: 10px;
+  margin-bottom: 4px;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  text-decoration: none;
+  flex: none;
+}
+.rail .logo { width: 30px; height: 30px; display: block; flex: none; }
+.rail nav { position: relative; display: grid; gap: 2px; }
+/* Rail items: quiet text with a faint icon. Hover lightens the spot where
+   the key would rise; the selected item is a raised key. */
+.rail nav a,
+.railitem {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  color: var(--dim);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 450;
+  text-decoration: none;
+  white-space: nowrap;
+  background: none;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-smooth),
+    color var(--dur-fast) var(--ease-smooth);
+}
+.rail nav a svg,
+.railitem svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: var(--faint);
+  transition: fill var(--dur-fast) var(--ease-smooth);
+}
+.rail nav a:hover,
+.railitem:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--key-bg) 60%, transparent);
+}
+.rail nav a:hover svg,
+.railitem:hover svg { fill: var(--dim); }
+.rail nav a.on { color: var(--text); font-weight: 500; }
+.rail nav a.on svg { fill: var(--text); }
+/* The current page's raised key is ONE element that glides between items. */
+.rail-thumb {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 34px;
+  border: 1px solid var(--rim);
+  border-radius: var(--r-sm);
+  background: var(--key-sheen), var(--key-bg);
+  box-shadow: var(--shadow-raised);
+  pointer-events: none;
+}
+.rail-thumb[data-settled] { transition: transform 220ms var(--ease-smooth); }
+.rail .spacer { flex: 1; }
+.rail .more { margin-top: 14px; }
+/* the divider over "More" is a groove: a line with a lip of light under it */
+.rail .more::before {
+  content: "";
+  display: block;
+  height: 1px;
+  margin: 0 8px 10px;
+  background: var(--line);
+  box-shadow: 0 1px 0 var(--groove-light);
+}
+.rail-label { font-size: 12px; color: var(--faint); font-weight: 500; padding: 0 11px 6px; }
+.railfoot {
+  display: grid;
+  gap: 2px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--edge);
+}
+.footrow { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 0 0 10px; }
+.seg.icons button { width: 26px; padding: 0; display: grid; place-items: center; }
+.seg.icons svg { width: 14px; height: 14px; fill: currentColor; }
+/* the search well at the top of the rail; opens the command palette */
+.search-well {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 34px;
+  margin: 0 0 12px;
+  padding: 0 7px 0 10px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--faint);
+  background: var(--sunken);
+  border: 1px solid;
+  border-color: var(--well-border);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-well);
+  flex: none;
+  cursor: pointer;
+}
+.search-well:hover { color: var(--dim); }
+.search-well svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
+.search-well kbd { margin-left: auto; }
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  font: 500 11px/1 var(--ui);
+  color: var(--faint);
+  background: var(--key-bg);
+  border: 1px solid var(--rim);
+  border-radius: 5px;
+  box-shadow: var(--shadow-raised);
+}
+/* minimised: icons only, labels and the "More" heading drop */
+.shell.mini .rail .brand-name,
+.shell.mini .rail .label,
+.shell.mini .rail .rail-label,
+.shell.mini .rail .search-well kbd,
+.shell.mini .rail .footrow { display: none; }
+.shell.mini .rail nav a,
+.shell.mini .rail .railitem { justify-content: center; padding: 0; }
+.shell.mini .rail .search-well { justify-content: center; padding: 0; }
+
+.main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 32px 0 8px;
+  min-height: 52px;
+  flex: none;
+}
+.topbar h1 { margin: 0; font-size: 15.5px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.topbar .sub { color: var(--faint); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .grow { flex: 1; }
+.topbar .actions { display: flex; gap: 8px; align-items: center; }
+.topbar .actions .button { height: 32px; padding: 0 12px; }
+/* the page's own icon on a small raised key before its name */
+.topbar-glyph {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-right: -2px;
+  border-radius: 8px;
+  background: var(--key-bg);
+  border: 1px solid var(--rim);
+  box-shadow: var(--shadow-raised);
+}
+.topbar-glyph svg { width: 16px; height: 16px; fill: var(--text); }
+/* the recessed content panel: inset 8px from the frame on the right and bottom */
+.page {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 24px 48px;
+  margin: 0 8px 8px 0;
+  background: var(--bg);
+  border-radius: var(--r-panel);
+  box-shadow: var(--shadow-panel);
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: 90px;
+  gap: 14px;
+}
+.board > .card { grid-column: span var(--span, 4); grid-row: span var(--rows, 1); }
+
+/* ───────────── motion ─────────────
+   Strong curves, under 300ms for UI. Entrances blur in; nothing pulses. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes blur-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); filter: blur(2px); }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); filter: blur(2px); }
+}
+@keyframes tip-in {
+  from { opacity: 0; transform: translate(-4px, 0); filter: blur(2px); }
+}
+/* arrival, once per session: the frame is there, the panel settles into
+   it, the cards follow a beat apart. Under 700ms in all. */
+@keyframes arrive-panel {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes arrive-fade {
+  from { opacity: 0; }
+}
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+.intro .rail,
+.intro .topbar { animation: arrive-fade 240ms var(--ease-out) backwards; }
+.intro .page { animation: arrive-panel 420ms var(--ease-out) 40ms backwards; }
+.intro .card { animation: arrive 360ms var(--ease-out) backwards; animation-delay: calc(140ms + var(--i, 0) * 45ms); }
+.blur-in { animation: blur-in var(--dur-slow) var(--ease-smooth) backwards; }
+/* a working label: a sweep of light across the text, never a spinner */
+.shimmer {
+  background: linear-gradient(
+      100deg,
+      var(--tone-ink, currentColor) 35%,
+      color-mix(in srgb, var(--tone-ink, currentColor) 40%, transparent) 50%,
+      var(--tone-ink, currentColor) 65%
+    )
+    0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding: 0.18em 0.12em;
+  margin: -0.18em -0.12em;
+  animation: shimmer 2s var(--ease-in-out) infinite alternate;
+}
+/* height reveals: grid rows 0fr → 1fr, never max-height */
+.reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-normal) var(--ease-smooth); }
+.reveal.open { grid-template-rows: 1fr; }
+.reveal > * { overflow: hidden; }
+/* the segmented thumb: one raised key sliding between options */
+.seg.slides { position: relative; }
+.seg.slides button { position: relative; z-index: 1; }
+.seg.slides button[aria-checked="true"] { background: none; border-color: transparent; box-shadow: none; }
+.seg-thumb {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  height: 22px;
+  border: 1px solid var(--rim);
+  border-radius: calc(var(--r-sm) - 3px);
+  background: var(--key-sheen), var(--key-bg);
+  box-shadow: var(--shadow-raised);
+  box-sizing: border-box;
+  pointer-events: none;
+  transition: transform 260ms var(--ease-smooth), width 260ms var(--ease-smooth);
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro .page, .intro .card { animation-name: arrive-fade; }
+  .blur-in { animation-name: arrive-fade; }
+  .shimmer { animation: none; }
+  .rail-thumb[data-settled], .seg-thumb, .reveal, .shell { transition: none; }
+}

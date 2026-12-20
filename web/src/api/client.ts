@@ -53,7 +53,7 @@ async function request<T>(
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     })
   } catch {
-    throw new ApiError(0, 'Cannot reach the server.')
+    throw new ApiError(0, 'Le serveur est injoignable. Réessayez dans un instant.')
   }
 
   if (response.status === 401 && options.token) onUnauthorized()
@@ -66,19 +66,19 @@ async function request<T>(
 function messageFor(status: number): string {
   switch (status) {
     case 400:
-      return 'Invalid data. Check the form and try again.'
+      return 'Données invalides. Vérifiez le formulaire.'
     case 401:
-      return 'Invalid credentials or expired session.'
+      return 'Identifiants incorrects ou session expirée.'
     case 403:
-      return 'You are not allowed to do this.'
+      return 'Vous n’avez pas le droit de faire cette action.'
     case 404:
-      return 'Not found.'
+      return 'Élément introuvable.'
     case 409:
-      return 'This time slot is already taken.'
+      return 'Ce créneau est déjà pris. Choisissez une autre heure.'
     case 429:
-      return 'Too many attempts. Please wait a minute.'
+      return 'Trop de tentatives. Patientez une minute.'
     default:
-      return 'Unexpected server error.'
+      return 'Erreur inattendue du serveur.'
   }
 }
 
@@ -89,6 +89,8 @@ export const api = {
     request<AuthResponse>('POST', '/api/auth/register', { body: { email, password } }),
   listDoctors: (token: string) => request<Doctor[]>('GET', '/api/doctors', { token }),
   listAppointments: (token: string) => request<Appointment[]>('GET', '/api/appointments', { token }),
+  getAppointment: (token: string, id: string) =>
+    request<Appointment>('GET', `/api/appointments/${encodeURIComponent(id)}`, { token }),
   createAppointment: (token: string, doctorId: string, scheduledAt: string) =>
     request<Appointment>('POST', '/api/appointments', { token, body: { doctorId, scheduledAt } }),
   cancelAppointment: (token: string, id: string) =>
