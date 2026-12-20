@@ -179,10 +179,23 @@ Job à ajouter dans `.github/workflows/security.yml` (module CI/CD) :
   reste visible dans le résumé du job et dans l'artefact.
 - Ajouter `python` aux langages CodeQL pour que le code de l'agent soit lui aussi scanné.
 
+## Validation finale (8 décembre 2026)
+
+La démo existante [#46](https://github.com/securestack-team/clinic-booking/pull/46)
+et son artefact `triage` confirment un appel Gemini réel : six findings analysés,
+deux secrets exclus, huit findings bruts et huit conservés. Cela ne démontre pas
+une fusion réelle entre CodeQL et Semgrep : ces résultats restent à obtenir.
+Cette observation historique ne valide pas l'ensemble des cinq scénarios de démonstration.
+
+La suite locale comprend désormais 90 tests (81 existants, 9 régressions ajoutées).
+Le masquage couvre aussi les métadonnées SARIF (outil, règle, chemin et paquet),
+les JSON trop imbriqués déclenchent le mode dégradé, et un rapport inexploitable
+ne produit plus de message vert « aucun finding ». La formule du score est inchangée.
+
 ## Limites connues
 
-- L'appel réel à Gemini n'a pas encore été testé (pas de clé) : lancer `--check-llm` dès que la
-  clé existe. Les tests utilisent un LLM simulé.
+- Les tests unitaires utilisent un LLM simulé. L'appel réel observé sur #46 reste une
+  preuve historique liée à son run ; il ne garantit pas la disponibilité future du fournisseur.
 - Vérifié sur de vrais rapports : les findings Gitleaks et les secrets Trivy, ainsi que
   l'emplacement des règles CodeQL. Les autres exemples de `tests/fixtures` (résultats CodeQL,
   Semgrep, vulnérabilités et configuration Trivy) suivent le format documenté des outils : à
