@@ -1,0 +1,25 @@
+# Relecteurs demandés automatiquement selon les fichiers modifiés (équipe : AGENTS.md, partie 2).
+# La dernière règle qui correspond l'emporte. Deux propriétaires : l'un peut relire l'autre.
+
+# Par défaut : CI/CD et propriétaire de l'organisation
+*                       @Hajar-ELASRI @DrissiAli221
+
+# API et mobile (Freddy), tests de sécurité (Abdedaym)
+/api/                   @OUEDRAOGOFred @CHAKRAbdedaym
+/mobile/                @OUEDRAOGOFred @Hajar-ELASRI
+
+# Site web et infrastructure (Ali)
+/web/                   @DrissiAli221 @Hajar-ELASRI
+/infra/                 @DrissiAli221 @Hajar-ELASRI
+/docker-compose.yml     @DrissiAli221 @Hajar-ELASRI
+
+# Agent IA (Mohammed) et remédiation (Abdedaym)
+/security/agent/        @mohammedeelomri-prog @CHAKRAbdedaym
+/security/remediation/  @CHAKRAbdedaym @mohammedeelomri-prog
+
+# Documentation : threat model et rapport
+/docs/                  @mohammedeelomri-prog @Hajar-ELASRI
+
+# Pipeline et règles de revue : toujours Hajar et Ali
+/.github/               @Hajar-ELASRI @DrissiAli221
+/.pre-commit-config.yaml @Hajar-ELASRI @DrissiAli221
