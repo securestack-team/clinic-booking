@@ -14,7 +14,7 @@ type View = 'list' | 'week'
 
 export function Appointments() {
   const { token, role } = useAuth()
-  const { appointments, doctors, upcoming, history, loaded, error, now, doctorEmail, refresh } = useClinic()
+  const { appointments, doctors, upcoming, history, loaded, truncated, error, now, doctorEmail, refresh } = useClinic()
   const [view, setView] = useState<View>('list')
   const selectRef = useRef<HTMLSelectElement>(null)
   const location = useLocation()
@@ -88,6 +88,14 @@ export function Appointments() {
         <p className="form-error page-error" role="alert">
           <Icon name="WarningCircle" />
           {error}
+        </p>
+      )}
+
+      {truncated && (
+        <p className="page-notice" role="status">
+          <Icon name="WarningCircle" />
+          Affichage limité aux {appointments.length} premiers rendez-vous, du plus ancien au plus récent : les
+          suivants ne sont pas chargés et les statistiques portent sur cette partie seulement.
         </p>
       )}
 
