@@ -1,6 +1,6 @@
 # Contribution de Hajar ELASRI : Security Engine et CI/CD
 
-État au 20 décembre 2026. Les PR #93, #94 et #95 ont été relues par Ali et mergées ce jour.
+État au 21 décembre 2026. Version complète : [rapport individuel](rapport-hajar/rapport-hajar.pdf).
 
 ## 1. Mission
 
@@ -75,9 +75,12 @@ plus long est CodeQL C# (108 s). Méthode et détail : [`performance-pipeline.md
 
 ## 7. Limites
 
-- Le scan Trivy des **images** Docker est écrit dans le déploiement, qui n'a jamais tourné : Azure
-  n'est pas configuré. Aucune preuve de scan d'image n'est donc présentée.
-- ZAP n'a testé que l'API locale, pas un staging Azure.
+- Les **images** Docker sont scannées par Trivy au déploiement AWS d'Ali
+  ([run du 21 décembre](https://github.com/securestack-team/clinic-booking/actions/runs/50850210318) :
+  4 images, 0 High/Critical bloquant), pas à chaque PR.
+- ZAP teste l'API locale et le site AWS
+  ([run du 21 décembre](https://github.com/securestack-team/clinic-booking/actions/runs/50850825596) :
+  0 High, 0 Medium), mais ce contrôle n'est pas obligatoire pour merger.
 - MobSF n'est pas intégré, faute d'APK.
 - Sur la démo [#46](https://github.com/securestack-team/clinic-booking/pull/46), le faux secret et
   l'injection SQL n'ont pas été détectés. Une pipeline verte ne prouve pas l'absence de faille.

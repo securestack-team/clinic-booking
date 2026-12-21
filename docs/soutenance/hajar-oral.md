@@ -53,7 +53,8 @@ secondes. L'agent IA n'ajoute qu'une quinzaine de secondes. »
 ## Slide 7 : bilan et limites (35 s)
 
 « La pipeline bloque de vraies failles, mais elle a des limites. Jusqu'à ma PR 93,
-Semgrep, Checkov et Hadolint signalaient sans bloquer ; maintenant, ils bloquent. Le scan sur Azure et MobSF restent à faire. Et une pipeline
+Semgrep, Checkov et Hadolint signalaient sans bloquer ; maintenant, ils bloquent. Les images sont scannées
+au déploiement, pas encore à chaque PR, et MobSF reste à faire. Et une pipeline
 verte ne prouve pas qu'il n'y a aucune faille : c'est pour cela que la revue humaine reste obligatoire. »
 
 ## Onglets à préparer

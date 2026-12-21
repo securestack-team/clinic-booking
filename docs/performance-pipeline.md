@@ -61,6 +61,30 @@ L'agent IA et les deux jobs de remédiation ne tournent que sur les PR (24 runs 
   qui ajoute des jobs. Son premier run Security a duré 2 min 43 et son premier run CI 1 min 14 :
   un seul run ne permet pas de conclure, la mesure est à refaire après son merge.
 
+## Mesure contrôlée du 21 décembre 2026
+
+Les mesures précédentes mélangent des commits différents. Celle-ci isole mieux le coût de la sécurité.
+
+**Protocole :** commit `56d994f` (`main`), six paires lancées l'une après l'autre avec
+`workflow_dispatch`. Dans chaque paire, CI et Security démarrent ensemble. CI seule est la référence.
+Le délai va du début du premier job à la fin du dernier. Les 12 runs ont réussi, aucun n'est écarté.
+
+| Paire | CI | Security | Délai CI | Délai Security | Délai des deux | Cumul CI | Cumul Security |
+|---|---|---|---|---|---|---|---|
+| 1 | [50864880103](https://github.com/securestack-team/clinic-booking/actions/runs/50864880103) | [50864886249](https://github.com/securestack-team/clinic-booking/actions/runs/50864886249) | 70 s | 113 s | 113 s | 99 s | 386 s |
+| 2 | [50865295313](https://github.com/securestack-team/clinic-booking/actions/runs/50865295313) | [50865302004](https://github.com/securestack-team/clinic-booking/actions/runs/50865302004) | 131 s | 130 s | 132 s | 158 s | 406 s |
+| 3 | [50865766561](https://github.com/securestack-team/clinic-booking/actions/runs/50865766561) | [50865771732](https://github.com/securestack-team/clinic-booking/actions/runs/50865771732) | 67 s | 131 s | 133 s | 89 s | 435 s |
+| 4 | [50866234639](https://github.com/securestack-team/clinic-booking/actions/runs/50866234639) | [50866240651](https://github.com/securestack-team/clinic-booking/actions/runs/50866240651) | 85 s | 136 s | 139 s | 110 s | 440 s |
+| 5 | [50866736853](https://github.com/securestack-team/clinic-booking/actions/runs/50866736853) | [50866742772](https://github.com/securestack-team/clinic-booking/actions/runs/50866742772) | 63 s | 127 s | 128 s | 86 s | 445 s |
+| 6 | [50867229985](https://github.com/securestack-team/clinic-booking/actions/runs/50867229985) | [50867236086](https://github.com/securestack-team/clinic-booking/actions/runs/50867236086) | 68 s | 118 s | 120 s | 86 s | 415 s |
+| **Médiane** | | | **69 s** | **128,5 s** | **130 s** | **94 s** | **425 s** |
+
+- **Attente ajoutée par la sécurité : 53 s** en médiane des écarts par paire (de 1 à 66 s).
+- **CodeQL C#** reste le job le plus long : 115,5 s en médiane.
+- **Paire 2 :** le build .NET a duré 121 s au lieu d'environ 57 s, sur un runner lent. L'écart y est donc presque nul.
+- **Portée :** un seul commit, six répétitions, le même jour. Le triage IA, la remédiation (PR seulement) et
+  le DAST (workflow séparé) ne sont pas compris. La CI contient déjà les audits NuGet et npm.
+
 ## Reproduire
 
 ```bash
