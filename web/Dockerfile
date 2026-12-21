@@ -14,7 +14,7 @@ RUN npm run build \
 # Image officielle nginx (branche stable), rendue non privilégiée ici : l'image
 # nginxinc/nginx-unprivileged n'était plus reconstruite depuis octobre et embarquait un nginx
 # vulnérable (4 CVE critiques au scan Trivy de l'image déployée, le 20 décembre).
-FROM nginx:1.30-alpine
+FROM nginx:1.31-alpine
 RUN apk upgrade --no-cache \
     && sed -i '/^user /d' /etc/nginx/nginx.conf \
     && sed -i 's,^pid .*,pid /tmp/nginx.pid;,' /etc/nginx/nginx.conf \
