@@ -1,0 +1,3 @@
+module clinic/caddy
+
+go 1.27

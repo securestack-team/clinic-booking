@@ -1,0 +1,27 @@
+# Certificat HTTPS automatique (Let's Encrypt) pour SITE_HOST ; le port 80 ne fait que rediriger.
+{$SITE_HOST} {
+	# Journal d'accès JSON vers CloudWatch (Caddy masque les en-têtes Authorization et Cookie).
+	log {
+		output stdout
+		format json
+	}
+
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+
+	handle /api/* {
+		# Réponses de l'API lisibles par ce site seulement (ZAP 90004, isolation Spectre).
+		header Cross-Origin-Resource-Policy same-origin
+		reverse_proxy api:8080
+	}
+
+	# Sonde de santé de l'API (utilisée par le DAST avant le scan).
+	handle /health {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		reverse_proxy web:8080
+	}
+}

@@ -1,0 +1,68 @@
+# Surcouche pour le serveur AWS : Caddy termine le HTTPS et sert le site et l'API sur la même origine.
+#   docker compose -f docker-compose.yml -f infra/aws/docker-compose.aws.yml up -d --build
+services:
+  # Caddy et PostgreSQL sont reconstruits (infra/aws/images/) pour passer le même scan Trivy
+  # que l'API et le site : paquets Alpine à jour, binaires Go recompilés avec un Go à jour.
+  db:
+    image: clinic-db:latest
+    build: ./infra/aws/images/postgres
+    restart: unless-stopped
+
+  api:
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # Le filtre d'hôtes de l'API n'accepte que le nom public, transmis tel quel par Caddy.
+      AllowedHosts: ${SITE_HOST}
+    ports: !reset []
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: eu-north-1
+        awslogs-group: /clinic-demo/api
+        awslogs-create-group: "false"
+
+  web:
+    restart: unless-stopped
+    build:
+      args:
+        VITE_API_URL: https://${SITE_HOST:?définir SITE_HOST}
+    ports: !reset []
+
+  caddy:
+    image: clinic-caddy:latest
+    build: ./infra/aws/images/caddy
+    environment:
+      SITE_HOST: ${SITE_HOST}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/aws/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+      - web
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: eu-north-1
+        awslogs-group: /clinic-demo/caddy
+        awslogs-create-group: "false"
+    read_only: true
+    tmpfs:
+      - /tmp
+    # Caddy tourne sans root et sans capability : seul le seuil des ports privilégiés est abaissé,
+    # dans l'espace réseau du conteneur uniquement.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 80
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:

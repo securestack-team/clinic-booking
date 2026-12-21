@@ -1,0 +1,51 @@
+#!/bin/bash
+# Premier démarrage du serveur : Docker, le dépôt, des secrets générés sur place, puis docker compose.
+set -euo pipefail
+exec > >(tee -a /var/log/clinic-deploy.log) 2>&1
+
+# L'adresse publique (Elastic IP) est associée quelques secondes après le démarrage : attendre Internet.
+for _ in $(seq 1 60); do
+  curl -fsS -m 5 -o /dev/null https://github.com && break
+  sleep 5
+done
+
+# Docker et ses extensions Compose et Buildx (versions figées).
+dnf install -y docker git
+systemctl enable --now docker
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-compose \
+  https://github.com/docker/compose/releases/download/v2.39.2/docker-compose-linux-x86_64
+curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-buildx \
+  https://github.com/docker/buildx/releases/download/v0.26.1/buildx-v0.26.1.linux-amd64
+chmod 755 /usr/local/lib/docker/cli-plugins/*
+
+# 2 Go de swap : la compilation .NET dépasse les 2 Go de RAM d'une t3.small.
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=1M count=2048
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+git clone --depth 1 --branch "${git_ref}" https://github.com/securestack-team/clinic-booking.git /opt/clinic
+cd /opt/clinic
+
+# Secrets créés ici et jamais transmis : ils ne sont ni dans Terraform, ni dans le dépôt.
+umask 077
+if [ ! -f .env ]; then
+  cat > .env <<ENV
+POSTGRES_DB=clinicbooking
+POSTGRES_USER=clinicbooking
+POSTGRES_PASSWORD=$(openssl rand -hex 24)
+ASPNETCORE_ENVIRONMENT=Production
+JWT_KEY=$(openssl rand -base64 48 | tr -d '\n')
+SEED_ENABLED=true
+SEED_DOCTOR_PASSWORD=Dr-$(openssl rand -hex 8)-Aa1!
+CORS_ALLOWED_ORIGIN=https://${site_host}
+SITE_HOST=${site_host}
+ENV
+fi
+
+docker compose -f docker-compose.yml -f infra/aws/docker-compose.aws.yml up -d --build
+echo "clinic-booking deployed on https://${site_host}"
