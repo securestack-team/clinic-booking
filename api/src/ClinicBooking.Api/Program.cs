@@ -130,6 +130,18 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 
 await DoctorSeeder.SeedDoctorsAsync(app.Services, app.Configuration);
 
+// Empêche le navigateur de deviner le type d'une réponse (constat ZAP 10021).
+// Ajouté au démarrage de la réponse : UseExceptionHandler vide les en-têtes avant d'écrire
+// l'erreur 500, un en-tête posé avant `next` disparaîtrait des réponses d'erreur.
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        return Task.CompletedTask;
+    });
+    await next();
+});
 app.UseExceptionHandler();
 app.UseRouting();
 app.UseCors("frontend");

@@ -86,10 +86,11 @@ jobs:
           cache: npm
           cache-dependency-path: ${{ matrix.project }}/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - name: Lint (dont eslint-plugin-security) et build
+      - name: Lint (dont eslint-plugin-security), tests et build
         if: matrix.project == 'web'
         run: |
           npm run lint
+          npm test
           npm run build
       - name: Types et tests de session
         if: matrix.project == 'mobile'

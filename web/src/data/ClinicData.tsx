@@ -7,6 +7,8 @@ interface ClinicData {
   appointments: Appointment[]
   doctors: Doctor[]
   loaded: boolean
+  // La limite de pages a été atteinte : la liste peut être incomplète.
+  truncated: boolean
   error: string | null
   // "Now" as of the last load, so components can split past and upcoming while rendering purely.
   now: number
@@ -28,6 +30,7 @@ const message = (err: unknown) => (err instanceof ApiError ? err.message : 'Erre
 export function ClinicDataProvider({ token, children }: { token: string; children: ReactNode }) {
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [doctors, setDoctors] = useState<Doctor[]>([])
+  const [truncated, setTruncated] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [now, setNow] = useState(() => Date.now())
@@ -36,7 +39,8 @@ export function ClinicDataProvider({ token, children }: { token: string; childre
   const refresh = useCallback(async () => {
     try {
       const [a, d] = await Promise.all([api.listAppointments(token), api.listDoctors(token)])
-      setAppointments(a)
+      setAppointments(a.items)
+      setTruncated(a.truncated)
       setDoctors(d)
       setNow(Date.now())
       setError(null)
@@ -51,7 +55,8 @@ export function ClinicDataProvider({ token, children }: { token: string; childre
     Promise.all([api.listAppointments(token), api.listDoctors(token)])
       .then(([a, d]) => {
         if (cancelled) return
-        setAppointments(a)
+        setAppointments(a.items)
+        setTruncated(a.truncated)
         setDoctors(d)
         setNow(Date.now())
       })
@@ -88,6 +93,7 @@ export function ClinicDataProvider({ token, children }: { token: string; childre
       appointments,
       doctors,
       loaded,
+      truncated,
       error,
       now,
       upcoming,
@@ -98,7 +104,7 @@ export function ClinicDataProvider({ token, children }: { token: string; childre
       openId,
       open: setOpenId,
     }
-  }, [appointments, doctors, loaded, error, now, refresh, cancel, openId])
+  }, [appointments, doctors, loaded, truncated, error, now, refresh, cancel, openId])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | v1.1 (semaine 2 : authentification JWT et base PostgreSQL). La v2 sera faite avant le rapport. |
+| **Version** | v1.1 (semaine 2 : authentification JWT et base PostgreSQL). La version courante est la v2, publiée le 8 décembre 2026 dans [threat-model-v2.md](threat-model-v2.md). |
 | **Méthode** | STRIDE, par composant et par flux de données |
 | **Pilote** | Mohammed EL OMRI, avec toute l'équipe |
 | **Périmètre** | L'application (web, mobile, API, base), la pipeline GitHub Actions et l'hébergement Azure |
@@ -13,6 +13,7 @@
 |---|---|---|
 | v1 | 12 octobre 2026 | Cadrage initial, composants C1–C13, flux F1–F14 et menaces T1–T10 |
 | v1.1 | 20 octobre 2026 | Authentification JWT et PostgreSQL : C14–C15, F15–F18, T11–T19 et couverture actualisée |
+| v2 | 8 décembre 2026 | Analyse de l'application et de la pipeline IA, conservation de T1–T19 et ajout de T20–T42, architecture Azure cible révisée et registre de risques dans [risk-assessment.md](risk-assessment.md) |
 
 > **Hypothèse :** l'application est la prise de rendez-vous en clinique, avec les rôles
 > patient / médecin / admin. Si l'équipe change d'idée, seules les menaces T1 et T5 changent

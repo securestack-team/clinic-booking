@@ -1,6 +1,8 @@
 // The ONLY place that talks to the API. Contract: see TACHES-SEMAINE.md.
 // The access token is never stored here: it is passed in by the caller (AuthContext keeps it in memory).
 
+import { collectPages } from './paging'
+
 const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8080'
 
 export interface AuthResponse {
@@ -88,7 +90,11 @@ export const api = {
   register: (email: string, password: string) =>
     request<AuthResponse>('POST', '/api/auth/register', { body: { email, password } }),
   listDoctors: (token: string) => request<Doctor[]>('GET', '/api/doctors', { token }),
-  listAppointments: (token: string) => request<Appointment[]>('GET', '/api/appointments', { token }),
+  // Toutes les pages, dans la limite de MAX_PAGES requêtes (voir paging.ts).
+  listAppointments: (token: string) =>
+    collectPages((page, pageSize) =>
+      request<Appointment[]>('GET', `/api/appointments?page=${page}&pageSize=${pageSize}`, { token }),
+    ),
   getAppointment: (token: string, id: string) =>
     request<Appointment>('GET', `/api/appointments/${encodeURIComponent(id)}`, { token }),
   createAppointment: (token: string, doctorId: string, scheduledAt: string) =>
