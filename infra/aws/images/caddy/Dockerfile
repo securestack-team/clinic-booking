@@ -14,5 +14,10 @@ RUN mv go.mod.in go.mod \
 
 FROM caddy:2.11.9-alpine
 # hadolint ignore=DL3018
-RUN apk upgrade --no-cache
+RUN apk upgrade --no-cache \
+ && addgroup -S -g 10001 caddy && adduser -S -D -H -u 10001 -G caddy caddy \
+ && chown -R caddy:caddy /data /config
 COPY --from=build /out/caddy /usr/bin/caddy
+# Non-root : les ports 80/443 sont ouverts grâce au sysctl net.ipv4.ip_unprivileged_port_start
+# (docker-compose.aws.yml), sans aucune capability.
+USER caddy

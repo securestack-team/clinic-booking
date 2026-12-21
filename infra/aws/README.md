@@ -36,8 +36,9 @@ Chaque fusion sur `main` lance `.github/workflows/deploy-aws.yml` :
 3. sur le serveur, `deploy.sh` construit toutes les images (API, site, et Caddy et PostgreSQL reconstruits
    dans `images/`), les scanne avec Trivy **avant** de remplacer les conteneurs, puis vérifie `/health`.
    Tout High/Critical bloque ; seule une CVE sans correctif publié peut figurer dans `.trivyignore`,
-   justifiée et avec une date d'expiration. Les rapports JSON restent dans `/opt/clinic-reports/` et le
-   journal du déploiement est archivé comme artefact du workflow ;
+   justifiée et avec une date d'expiration. Les rapports JSON complets restent sur le serveur dans
+   `/opt/clinic-reports/<date>-<sha>/` ; le journal du déploiement (tableaux Trivy) est archivé comme
+   artefact du workflow pendant 90 jours. Caddy et PostgreSQL tournent sans root ;
 4. le workflow DAST scanne ensuite l'URL publique (`STAGING_URL`).
 
 Variables de dépôt : `AWS_DEPLOY_ROLE_ARN`, `AWS_INSTANCE_ID`, `AWS_REGION`, `STAGING_URL` (aucun secret).

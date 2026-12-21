@@ -53,10 +53,12 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    # Caddy tourne sans root et sans capability : seul le seuil des ports privilégiés est abaissé,
+    # dans l'espace réseau du conteneur uniquement.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 80
     cap_drop:
       - ALL
-    cap_add:
-      - NET_BIND_SERVICE
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped

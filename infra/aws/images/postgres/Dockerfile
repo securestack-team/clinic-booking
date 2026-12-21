@@ -8,3 +8,5 @@ FROM postgres:17-alpine
 # hadolint ignore=DL3018
 RUN apk upgrade --no-cache
 COPY --from=gosu /out/gosu /usr/local/bin/gosu
+# Le script d'entrée officiel fonctionne sans root quand le volume appartient déjà à postgres.
+USER postgres

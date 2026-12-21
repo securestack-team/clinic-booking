@@ -48,6 +48,10 @@ if [ "$failed" -ne 0 ]; then
 fi
 
 echo "== Mise en service"
+# Caddy tourne sans root : ses volumes créés par les versions précédentes
+# (fichiers appartenant à root) sont remis à leurs propriétaires. Sans effet s'ils le sont déjà.
+docker run --rm --user 0 --entrypoint chown -v clinic_caddy-data:/data -v clinic_caddy-config:/config \
+  clinic-caddy:latest -R 10001:10001 /data /config
 "${COMPOSE[@]}" up -d --remove-orphans
 
 echo "== Vérification de santé"
