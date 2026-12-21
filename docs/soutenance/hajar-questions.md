@@ -55,14 +55,15 @@ On attend environ trois minutes par PR. Les jobs tournent en parallèle : 6 min 
 Le hook local, la push protection et Gitleaks forment trois barrières. Si le secret passe, il faut le
 **révoquer** : l'effacer du code ne suffit pas, car il reste dans l'historique Git.
 
-## 15. Avez-vous déployé sur Azure ?
-Le workflow est écrit, avec une connexion OIDC sans mot de passe stocké. Il est ignoré tant que les
-variables Azure ne sont pas configurées. Je ne présente donc aucune preuve de staging.
+## 15. Avez-vous vraiment déployé ?
+Oui, sur AWS (travail d'Ali) : après CI et Security verts sur le même commit, les 4 images sont scannées,
+le site est mis en ligne, puis ZAP l'attaque (0 High, 0 Medium). Azure est écrit en Terraform mais n'a
+pas été déployé : le crédit étudiant est épuisé.
 
 ## 16. Le site web tournait-il en root ?
 Non. L'image `nginx-unprivileged` utilise déjà un compte non-root, mais le Dockerfile ne le déclarait
 pas. Trivy lit le Dockerfile, pas l'image : il a donc demandé de l'écrire. Le choix est maintenant explicite.
 
 ## 17. Que feriez-vous avec plus de temps ?
-Scanner les images Docker sur chaque PR, lancer ZAP sur le staging, intégrer MobSF, puis produire un
+Scanner les images Docker sur chaque PR, et plus seulement au déploiement, intégrer MobSF, puis produire un
 SBOM et signer les images.

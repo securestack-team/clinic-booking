@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Rapport individuel – Hajar ELASRI – Clinic Booking</title>
+<style>
+@page{size:A4;margin:17mm 19mm 16mm;@bottom-center{content:counter(page);font:10pt Cambria,serif}}
+@page:first{@bottom-center{content:""}}
+*{box-sizing:border-box}
+body{font:10.3pt/1.36 Cambria,Georgia,serif;color:#111;margin:0}
+p{margin:0 0 5.5pt;text-align:justify;hyphens:auto}
+h1{font-size:15pt;margin:15pt 0 6pt;break-after:avoid}
+h2{font-size:11.5pt;margin:9pt 0 3.5pt;break-after:avoid}
+ul,ol{margin:0 0 5.5pt;padding-left:18pt}li{margin-bottom:1.5pt}
+table{border-collapse:collapse;width:100%;font-size:9pt;line-height:1.27;margin:0 0 8pt;border-top:1.2pt solid #111;border-bottom:1.2pt solid #111}
+thead{display:table-header-group}th{text-align:left;border-bottom:.7pt solid #111;padding:4pt 5pt;vertical-align:bottom}
+td{padding:2.5pt 5pt;vertical-align:top;border-bottom:.3pt solid #ccc}tr{break-inside:avoid}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cap{font-size:9pt;text-align:center;margin:5pt 0 3pt;break-after:avoid}
+figure{margin:4pt 0 7pt;break-inside:avoid;text-align:center}figure img{max-width:100%;border:.4pt solid #bbb}figcaption{font-size:9.5pt;margin-top:5pt}
+code{font:9pt Consolas,monospace;overflow-wrap:anywhere}a{color:#1f4e9c;text-decoration:none}
+.cover{text-align:center;height:258mm;display:flex;flex-direction:column;align-items:center}
+.cover img{width:62mm;margin:12mm 0 8mm}.cover p{text-align:center;margin:0 0 3pt}
+.rule{height:1.2pt;background:#4a6fb5;width:92mm;margin:8mm 0}.rule.o{background:#c0622d;width:66mm}
+.cover .t{font-size:21pt;font-weight:bold;margin:3mm 0;line-height:1.25}
+.who{display:flex;justify-content:space-between;width:100%;margin-top:auto;text-align:left}.who p{text-align:left}.who div+div p{text-align:right}
+.toc{list-style:none;padding:0}.toc li{display:flex;gap:6pt;margin:1pt 0}.toc i{flex:1;border-bottom:1pt dotted #888;margin-bottom:4pt}
+.toc .s{padding-left:14pt;font-size:10.5pt;margin:2pt 0}.toc .c{margin-top:0}
+.nb{break-before:auto}
+</style></head><body>
+<section class="cover">
+<img src="logo-fst.png" alt="Université Cadi Ayyad, Faculté des Sciences et Techniques de Marrakech">
+<p><b>Université Cadi Ayyad – Marrakech</b></p><p>Faculté des Sciences et Techniques</p><p>Département d’Informatique</p>
+<div class="rule"></div><p>Module : Sécurité des applications et des services</p><p>Cycle ingénieur IRISI 3</p><div class="rule o"></div>
+<p><b>Projet 2 – Pipeline DevSecOps augmentée par IA</b></p>
+<p class="t">Rapport individuel de contribution</p>
+<p>Security Engine et CI/CD de Clinic Booking</p>
+<p>Dépôt : <a href="https://github.com/securestack-team/clinic-booking">github.com/securestack-team/clinic-booking</a></p>
+<div class="rule o" style="width:92mm"></div>
+<div class="who"><div><p><b>Élève ingénieure :</b></p><p>Hajar ELASRI</p><p>GitHub : Hajar-ELASRI</p></div><div><p><b>Enseignant :</b></p><p>Pr. Sadqi Yassine</p><p style="margin-top:6pt"><b>Année universitaire :</b></p><p>2026–2027</p></div></div>
+<p style="margin:12mm 0 4mm">Marrakech, décembre 2026</p>
+</section>
+
+<h1 class="x" style="break-before:page;margin-top:0">Résumé</h1>
+<p>Dans le projet Clinic Booking, j’étais responsable du moteur de sécurité et de l’intégration continue. Mon objectif : faire en sorte que chaque Pull Request soit construite, testée et analysée automatiquement, et qu’une faille grave ne puisse pas entrer dans la branche <code>main</code>.</p>
+<p>À partir de la première pipeline posée par Ali, j’ai ajouté Semgrep, Checkov et Hadolint, relié tous les rapports SARIF à l’agent IA de Mohammed, écrit la première version du job de remédiation et fait exécuter l’agent depuis du code déjà approuvé. En décembre, j’ai corrigé une faiblesse de notre propre pipeline : trois scanners signalaient des problèmes sans bloquer la fusion. La branche <code>main</code> exige maintenant 14 contrôles.</p>
+<p>J’ai aussi défini les relecteurs du dépôt et mesuré le coût de la sécurité : d’abord sur 78 exécutions passées, puis sur six paires d’exécutions du même commit. Dix Pull Requests dont je suis l’auteure (#12, #24, #25, #26, #35, #36, #93, #94, #95 et #96) sont dans <code>main</code>, sur les 66 fusionnées par l’équipe au 21 décembre 2026.</p>
+<p>Ce rapport complète le rapport final de l’équipe. Il décrit mon travail, sépare ce que j’ai fait de ce qui revient aux autres membres, et indique les limites connues.</p>
+<h2 class="x">Sommaire</h2>
+<ul class='toc'><li class='c'><span>1. Mon rôle dans l’équipe</span><i></i><span>2</span></li><li class='c'><span>2. Mes contributions en détail</span><i></i><span>3</span></li><li class='c'><span>3. La pipeline obtenue et ses preuves</span><i></i><span>5</span></li><li class='c'><span>4. Livraison, images et DAST distant</span><i></i><span>6</span></li><li class='c'><span>5. Coût de la sécurité : mesure contrôlée</span><i></i><span>6</span></li><li class='c'><span>6. Difficultés, limites et suite</span><i></i><span>8</span></li><li class='c'><span>7. Conclusion</span><i></i><span>8</span></li></ul>
+
+<h1>1. Mon rôle dans l’équipe</h1>
+<h2>1.1 Mission</h2>
+<p>Le rapport final m’attribue l’intégration continue, les scanners, les quality gates, les workflows et l’intégration des agents (tableau 2). Pour chaque changement de code, je devais garantir que le projet se construit, qu’il est analysé, que le résultat est lisible par l’équipe et par l’agent IA, et qu’un problème grave empêche réellement la fusion.</p>
+<h2>1.2 Ma place dans la chaîne</h2>
+<p>Mes jobs produisent les données dont dépendent deux autres modules. L’agent de Mohammed lit les rapports SARIF, puis la remédiation d’Abdedaym utilise le résultat du triage. En retour, je dépends d’Ali pour l’infrastructure et de Freddy pour les commandes de build et de test de l’API.</p>
+<p class="cap">Table 1 – Répartition du travail sur la pipeline</p>
+<table><thead><tr><th style="width:23%">Membre</th><th>Part sur la pipeline</th></tr></thead><tbody>
+<tr><td><b>Hajar ELASRI</b></td><td>Semgrep, Checkov, Hadolint, CodeQL Python, CI web et mobile, quality gate SARIF, intégration de l’agent IA, première version du job de remédiation, Dependabot groupé, CODEOWNERS, mesures de performance</td></tr>
+<tr><td>Ali DRISSI</td><td>Dépôt et workflows initiaux (Gitleaks, Trivy, CodeQL, build .NET), ruleset, DAST avec OWASP ZAP (<a href='https://github.com/securestack-team/clinic-booking/pull/64'>#64</a>), déploiements Azure (<a href='https://github.com/securestack-team/clinic-booking/pull/50'>#50</a>) et AWS (<a href='https://github.com/securestack-team/clinic-booking/pull/101'>#101</a>, <a href='https://github.com/securestack-team/clinic-booking/pull/104'>#104</a>)</td></tr>
+<tr><td>Mohammed EL OMRI</td><td>Agent IA de triage, modèle de menaces, version finale de la séparation proposition/publication (<a href='https://github.com/securestack-team/clinic-booking/pull/39'>#39</a>)</td></tr>
+<tr><td>Abdedaym CHAKRA</td><td>Bot de remédiation et son isolation, PostgreSQL en CI (<a href='https://github.com/securestack-team/clinic-booking/pull/89'>#89</a>), publication après échec d’un scanner (<a href='https://github.com/securestack-team/clinic-booking/pull/75'>#75</a>)</td></tr>
+<tr><td>Freddy OUEDRAOGO</td><td>API et application mobile analysées par la pipeline, avec leurs tests</td></tr></tbody></table>
+
+<h2>1.3 Chronologie de mon travail</h2>
+<p class="cap">Table 2 – Mes réalisations par date</p>
+<table><thead><tr><th style="width:19%">Date (2026)</th><th>Réalisation</th><th style="width:17%">Référence</th></tr></thead><tbody>
+<tr><td>13 octobre</td><td>Schéma d’architecture et frontières de confiance</td><td><a href='https://github.com/securestack-team/clinic-booking/pull/12'>#12</a></td></tr>
+<tr><td>20 octobre</td><td>Premières branches : Semgrep, Dependabot, triage IA, job de remédiation</td><td>Fusionnées ensuite : <a href='https://github.com/securestack-team/clinic-booking/pull/24'>#24</a>, <a href='https://github.com/securestack-team/clinic-booking/pull/25'>#25</a>, <a href='https://github.com/securestack-team/clinic-booking/pull/26'>#26</a>, <a href='https://github.com/securestack-team/clinic-booking/pull/39'>#39</a></td></tr>
+<tr><td>3 novembre</td><td>Fusion de Semgrep, de Dependabot groupé et du job de l’agent IA</td><td><a href='https://github.com/securestack-team/clinic-booking/pull/24'>#24</a>, <a href='https://github.com/securestack-team/clinic-booking/pull/25'>#25</a>, <a href='https://github.com/securestack-team/clinic-booking/pull/26'>#26</a></td></tr>
+<tr><td>4 novembre</td><td>Checkov et Hadolint ; agent IA exécuté depuis la base approuvée</td><td><a href='https://github.com/securestack-team/clinic-booking/pull/35'>#35</a>, <a href='https://github.com/securestack-team/clinic-booking/pull/36'>#36</a></td></tr>
+<tr><td>1<sup>er</sup> décembre</td><td>Prototype de DAST et scan ZAP local ; prototype de séparation de la remédiation</td><td>Travail local, non publié</td></tr>
+<tr><td>19–20 décembre</td><td>Quality gates bloquantes, CI web et mobile, CodeQL Python, CODEOWNERS, première mesure de performance, supports de soutenance</td><td><a href='https://github.com/securestack-team/clinic-booking/pull/93'>#93</a>, <a href='https://github.com/securestack-team/clinic-booking/pull/94'>#94</a>, <a href='https://github.com/securestack-team/clinic-booking/pull/95'>#95</a>, <a href='https://github.com/securestack-team/clinic-booking/pull/96'>#96</a></td></tr>
+<tr><td>20 décembre</td><td>Revue de la refonte du site web</td><td><a href='https://github.com/securestack-team/clinic-booking/pull/100'>#100</a></td></tr>
+<tr><td>21 décembre</td><td>Mesure contrôlée des performances ; vérification des preuves de livraison, d’images et de DAST distant ; ce rapport</td><td>Chapitres 4 et 5</td></tr></tbody></table>
+
+<h1>2. Mes contributions en détail</h1>
+<h2>2.1 Schéma d’architecture (<a href='https://github.com/securestack-team/clinic-booking/pull/12'>#12</a>)</h2>
+<p>J’ai produit le premier schéma du projet. Il montre les composants, la chaîne DevSecOps et la limite entre la zone Internet, non fiable, et la zone cloud. Il a servi de base commune à la présentation intermédiaire.</p>
+<figure><img src="../architecture-overview.png" style="width:58%" alt="Schéma d’architecture de Clinic Booking"><figcaption>Figure 1 – Mon schéma d’octobre. Il montre l’architecture visée au départ : AKS, Prometheus et Grafana ont ensuite été remplacés par Container Apps, Azure Monitor puis la démonstration AWS.</figcaption></figure>
+<h2>2.2 Semgrep, second moteur SAST (<a href='https://github.com/securestack-team/clinic-booking/pull/24'>#24</a>), et Dependabot groupé (<a href='https://github.com/securestack-team/clinic-booking/pull/25'>#25</a>)</h2>
+<p>CodeQL suit le trajet des données dans le code. J’ai ajouté Semgrep, qui cherche des motifs dangereux connus, pour ne pas dépendre d’un seul moteur. Le job publie un rapport SARIF dans l’onglet Security et en artefact.</p>
+<p>Dependabot mettait à jour les composants de CodeQL dans des PR séparées, ce qui produisait des versions incompatibles. J’ai regroupé les mises à jour des GitHub Actions et ajouté le suivi des paquets NuGet de l’API.</p>
+<h2>2.3 Connexion et protection de l’agent IA (<a href='https://github.com/securestack-team/clinic-booking/pull/26'>#26</a>, <a href='https://github.com/securestack-team/clinic-booking/pull/36'>#36</a>)</h2>
+<p>J’ai écrit le job qui attend les scanners, télécharge leurs rapports SARIF, lance l’agent de Mohammed et publie son commentaire sur la PR. L’agent reçoit ainsi les résultats de tous les outils au même endroit.</p>
+<p>Ce job possède un jeton GitHub et la clé Gemini. S’il exécutait le code de la PR, un attaquant pourrait modifier l’agent pour voler ces accès. J’ai donc séparé deux copies du dépôt : le <b>code exécuté</b> vient du commit de base, déjà approuvé ; le <b>code de la PR</b> est seulement lu comme une donnée. Le même principe protège aujourd’hui le bot de remédiation.</p>
+<h2>2.4 Checkov et Hadolint (<a href='https://github.com/securestack-team/clinic-booking/pull/35'>#35</a>)</h2>
+<p>Checkov vérifie les fichiers Terraform et Kubernetes ; Hadolint vérifie les Dockerfiles. À cette date, ces contrôles signalaient les problèmes sans bloquer. J’ai corrigé cette limite en décembre (section 2.6).</p>
+<h2>2.5 Remédiation (<a href='https://github.com/securestack-team/clinic-booking/pull/39'>#39</a>) et DAST : première version et prototypes</h2>
+<p>J’ai écrit la première version du job qui lance le bot d’Abdedaym après le triage. Ce commit (<code>3c050f8</code>) est le premier de la PR <a href='https://github.com/securestack-team/clinic-booking/pull/39'>#39</a>. La revue a ensuite montré un risque : le calcul du correctif se faisait dans un job qui avait le droit d’écrire dans le dépôt.</p>
+<p>Le 1<sup>er</sup> décembre, j’ai développé un prototype qui sépare la préparation, sans secret, de la publication. Ce prototype est resté sur mon poste : il n’a été ni publié ni fusionné. La version retenue dans <a href='https://github.com/securestack-team/clinic-booking/pull/39'>#39</a> applique la même séparation ; elle a été écrite par Mohammed, avec l’isolation des outils réalisée par Abdedaym.</p>
+<p>J’ai préparé un scan ZAP de l’API à partir du contrat OpenAPI et je l’ai exécuté localement le 1<sup>er</sup> décembre : aucune alerte High ou Medium, 3 Low et 4 informatives. L’équipe a finalement intégré la version d’Ali (<a href='https://github.com/securestack-team/clinic-booking/pull/64'>#64</a>), plus complète car le scan y est authentifié. Mon prototype est resté sur mon poste et n’est donc pas dans le dépôt.</p>
+
+<h2>2.6 Des contrôles qui bloquent vraiment (<a href='https://github.com/securestack-team/clinic-booking/pull/93'>#93</a>)</h2>
+<p>C’est ma contribution principale de décembre. Le registre des risques contenait la menace T42 : un résultat grave pouvait passer sans bloquer la pipeline. En relisant les workflows, j’ai trouvé cinq manques.</p>
+<p class="cap">Table 3 – Manques trouvés et corrigés dans la PR <a href='https://github.com/securestack-team/clinic-booking/pull/93'>#93</a></p>
+<table><thead><tr><th style="width:44%">Avant</th><th>Après</th></tr></thead><tbody>
+<tr><td>Semgrep, Checkov et Hadolint signalaient sans bloquer</td><td>Quality gate commune, <code>sarif_gate.py</code>, avec cinq tests unitaires</td></tr>
+<tr><td>Le site web et l’application mobile n’étaient pas construits en CI</td><td>Job <code>Build &amp; Test (web / mobile)</code>, avec <code>npm audit</code> bloquant sur High et Critical</td></tr>
+<tr><td>Le code Python de l’agent et du bot n’était pas analysé</td><td>Python ajouté à CodeQL</td></tr>
+<tr><td><code>web/Dockerfile</code> n’était pas vérifié</td><td>Fichier ajouté à Hadolint</td></tr>
+<tr><td>Une PR modifiant l’agent n’était testée qu’avec l’ancienne version</td><td>Job de test en lecture seule sur le code de la PR, sans secret</td></tr></tbody></table>
+<p>La gate applique trois règles :</p>
+<ul><li>elle bloque les erreurs de Semgrep et de Hadolint, et tout contrôle Checkov non justifié ;</li><li>elle accepte une exception seulement si elle est justifiée dans le code ;</li><li>elle échoue si le rapport est absent, vide ou illisible, pour éviter un faux résultat vert.</li></ul>
+<p><b>Vérification.</b> Les vrais rapports de <code>main</code> passent. Le même rapport Checkov, privé de ses justifications, est bloqué avec 10 résultats : la gate réagit donc bien. Un job rouge ne suffit pas s’il n’est pas obligatoire ; Ali a donc ajouté ces contrôles au ruleset, qui en compte maintenant 14.</p>
+<h2>2.7 Relecteurs automatiques (<a href='https://github.com/securestack-team/clinic-booking/pull/94'>#94</a>)</h2>
+<p>Le fichier CODEOWNERS demande la bonne personne selon les fichiers modifiés : Freddy et Abdedaym pour l’API, Ali et moi pour le site et l’infrastructure, Mohammed et Abdedaym pour l’IA. Chaque zone a deux propriétaires, afin que l’un puisse relire l’autre.</p>
+<h2>2.8 Mesures, revue et documentation (<a href='https://github.com/securestack-team/clinic-booking/pull/95'>#95</a>, <a href='https://github.com/securestack-team/clinic-booking/pull/96'>#96</a>, <a href='https://github.com/securestack-team/clinic-booking/pull/100'>#100</a>)</h2>
+<ul><li><b>Mesures :</b> durée de chaque job sur 78 exécutions, reprise dans le rapport final (section 9.5).</li><li><b>Revue de la PR <a href='https://github.com/securestack-team/clinic-booking/pull/100'>#100</a></b> (refonte du site) : j’ai vérifié le stockage du jeton, l’absence de <code>dangerouslySetInnerHTML</code> et les dépendances, puis exécuté le lint et le build. J’ai aussi signalé un problème de licence sur une police. Une modification ultérieure de la PR a annulé cette approbation, comme le prévoit notre règle ; la PR a ensuite été approuvée à nouveau avant sa fusion.</li><li><b>Supports de soutenance :</b> diapositives, texte oral et réponses aux questions probables.</li></ul>
+
+<h1>3. La pipeline obtenue et ses preuves</h1>
+<h2>3.1 Les contrôles</h2>
+<p class="cap">Table 4 – Contrôles exécutés et origine de leur intégration</p>
+<table><thead><tr><th style="width:17%">Pratique</th><th>Outil</th><th>Ce qu’il cherche</th><th style="width:19%">Effet</th><th style="width:19%">Intégration</th></tr></thead><tbody>
+<tr><td>Shift-left</td><td>Gitleaks</td><td>Secrets, dans tout l’historique</td><td>Bloque</td><td>Ali</td></tr>
+<tr><td>SAST</td><td>CodeQL : C#, JS/TS, Actions</td><td>Failles de code et de workflows</td><td>Bloque</td><td>Ali</td></tr>
+<tr><td>SAST</td><td>CodeQL : Python</td><td>Failles de l’agent et du bot</td><td>Bloque</td><td><b>Hajar</b> (<a href='https://github.com/securestack-team/clinic-booking/pull/93'>#93</a>)</td></tr>
+<tr><td>SAST</td><td>Semgrep</td><td>Motifs dangereux</td><td>Bloque (error)</td><td><b>Hajar</b> (<a href='https://github.com/securestack-team/clinic-booking/pull/24'>#24</a>, <a href='https://github.com/securestack-team/clinic-booking/pull/93'>#93</a>)</td></tr>
+<tr><td>Dépendances</td><td>Trivy, audit NuGet</td><td>CVE High et Critical</td><td>Bloque</td><td>Ali</td></tr>
+<tr><td>Dépendances</td><td>npm audit</td><td>CVE High et Critical</td><td>Bloque</td><td><b>Hajar</b> (<a href='https://github.com/securestack-team/clinic-booking/pull/93'>#93</a>)</td></tr>
+<tr><td>IaC</td><td>Checkov, Hadolint</td><td>Terraform, Dockerfiles</td><td>Bloque</td><td><b>Hajar</b> (<a href='https://github.com/securestack-team/clinic-booking/pull/35'>#35</a>, <a href='https://github.com/securestack-team/clinic-booking/pull/93'>#93</a>)</td></tr>
+<tr><td>Tests</td><td>xUnit, tests web et mobile</td><td>Accès, bornes, session</td><td>Bloque</td><td>Équipe ; jobs web et mobile : <b>Hajar</b></td></tr>
+<tr><td>DAST</td><td>OWASP ZAP</td><td>Failles de l’API en marche</td><td>Échoue sur High ; non obligatoire</td><td>Ali (<a href='https://github.com/securestack-team/clinic-booking/pull/64'>#64</a>)</td></tr>
+<tr><td>Triage</td><td>Agent IA et Gemini</td><td>Doublons, priorité</td><td>Conseille</td><td>Mohammed ; job : <b>Hajar</b> (<a href='https://github.com/securestack-team/clinic-booking/pull/26'>#26</a>)</td></tr></tbody></table>
+<h2>3.2 Des erreurs réelles arrêtées avant la fusion</h2>
+<p>Les deux premiers cas ne sont pas des démonstrations : ces erreurs étaient dans de vraies PR. Le contrôle Trivy avait été installé par Ali.</p>
+<p class="cap">Table 5 – De la détection à la correction</p>
+<table><thead><tr><th style="width:18%">Contexte</th><th>Détection par Trivy</th><th style="width:19%">Preuve</th><th>Correction</th></tr></thead><tbody>
+<tr><td>PR <a href='https://github.com/securestack-team/clinic-booking/pull/49'>#49</a>, infrastructure Azure</td><td><code>AZU-0047</code>, <b>Critical</b> : règle réseau ouverte à toutes les adresses IP</td><td><a href="https://github.com/securestack-team/clinic-booking/actions/runs/46728067311">Run 46728067311</a>, rouge</td><td>Accès limité au load balancer Azure, puis contrôles verts</td></tr>
+<tr><td>PR <a href='https://github.com/securestack-team/clinic-booking/pull/48'>#48</a>, site web</td><td><code>DS-0002</code>, <b>High</b> : aucun utilisateur non-root déclaré dans le Dockerfile</td><td><a href="https://github.com/securestack-team/clinic-booking/actions/runs/46725380462">Run 46725380462</a>, rouge</td><td><code>USER 101</code> ajouté. L’image de base était déjà non-root : la correction rend ce choix explicite</td></tr>
+<tr><td>PR <a href='https://github.com/securestack-team/clinic-booking/pull/74'>#74</a>, démonstration</td><td><code>CVE-2024-21907</code>, <b>High</b> : Newtonsoft.Json 12.0.1</td><td><a href="https://github.com/securestack-team/clinic-booking/actions/runs/48178111438">Run 48178111438</a>, rouge</td><td>PR <a href='https://github.com/securestack-team/clinic-booking/pull/76'>#76</a> ouverte par le bot, version 13.0.1</td></tr></tbody></table>
+<h2>3.3 Sécurité de la pipeline elle-même</h2>
+<p>Les permissions sont en lecture seule par défaut et ajoutées job par job. Les actions externes sont épinglées par SHA, car un tag peut être déplacé. Nous n’utilisons pas <code>pull_request_target</code>, donc le code d’une PR n’est pas exécuté avec nos secrets. Enfin, la gate suit la sévérité des scanners : l’IA ne décide jamais.</p>
+
+<h1>4. Livraison, images et DAST distant</h1>
+<p>Ces trois points m’étaient attribués avec Ali. Ali a réalisé l’environnement AWS, le workflow de déploiement et le scan des images. Ma part a été de fournir les contrôles CI et Security que le déploiement exige, puis de vérifier les preuves directement dans les journaux d’exécution.</p>
+<h2>4.1 Déploiement continu</h2>
+<p>Après chaque fusion, <code>deploy-aws.yml</code> attend que CI et Security soient verts <b>sur le même commit</b>. Sinon, rien n’est déployé. Les deux exécutions du 21 décembre ont réussi.</p>
+<p class="cap">Table 6 – Déploiements vérifiés</p>
+<table><thead><tr><th>Commit</th><th>Déploiement</th><th>Images scannées par Trivy</th><th>High / Critical bloquants</th><th>Santé</th></tr></thead><tbody>
+<tr><td><code>b4a7a81</code></td><td><a href="https://github.com/securestack-team/clinic-booking/actions/runs/50838413911">50838413911</a></td><td>API, site, Caddy, PostgreSQL</td><td>0</td><td>Healthy</td></tr>
+<tr><td><code>56d994f</code></td><td><a href="https://github.com/securestack-team/clinic-booking/actions/runs/50850210318">50850210318</a></td><td>API, site, Caddy, PostgreSQL</td><td>0</td><td>Healthy</td></tr></tbody></table>
+<h2>4.2 Scan des images</h2>
+<p>Le scan des images complète celui du code : il voit aussi les paquets de l’image de base. Une seule exception est acceptée, <code>CVE-2026-116587</code> dans Caddy : elle n’a pas de correctif publié, elle est justifiée et elle expire le 31 janvier 2027.</p>
+<p><b>Limite.</b> Ce scan a lieu après la fusion, sur le serveur, avant la mise en service. Une image vulnérable n’est donc pas déployée, mais son code peut déjà être dans <code>main</code>. Scanner les images dès la PR est la première amélioration que je propose.</p>
+<h2>4.3 DAST sur le site déployé</h2>
+<p>Chaque déploiement réussi déclenche ZAP contre l’API locale, puis contre le site public.</p>
+<p class="cap">Table 7 – Résultats ZAP après déploiement (identiques pour les deux exécutions)</p>
+<table><thead><tr><th>Cible</th><th class="n">Règles réussies</th><th class="n">High</th><th class="n">Medium</th><th class="n">Low</th><th class="n">Info</th></tr></thead><tbody>
+<tr><td>API locale</td><td class="n">113</td><td class="n">0</td><td class="n">0</td><td class="n">3</td><td class="n">3</td></tr>
+<tr><td>Site AWS</td><td class="n">114</td><td class="n">0</td><td class="n">0</td><td class="n">2</td><td class="n">4</td></tr></tbody></table>
+<p>Runs : <a href="https://github.com/securestack-team/clinic-booking/actions/runs/50846938418">50846938418</a> et <a href="https://github.com/securestack-team/clinic-booking/actions/runs/50850825596">50850825596</a>. Les deux alertes Low du site concernent un type de contenu inattendu et la version de ZAP elle-même.</p>
+
+<h1>5. Coût de la sécurité : mesure contrôlée</h1>
+<h2>5.1 Pourquoi une nouvelle mesure</h2>
+<p>Ma première étude portait sur 78 exécutions passées, avec des commits et des changements différents. Elle décrit la durée habituelle, mais ne permet pas d’isoler le coût de la sécurité. Le rapport final le signale et recommande des exécutions appariées sur un même commit (section 9.6). C’est ce que j’ai fait ici.</p>
+<h2>5.2 Protocole</h2>
+<ul><li><b>Même code :</b> commit <code>56d994f</code>, la version de <code>main</code> du 21 décembre 2026.</li><li><b>Deux configurations lancées ensemble :</b> CI seule (build et tests) sert de référence ; CI et Security représente la pipeline avec ses contrôles.</li><li><b>Répétition :</b> six paires, l’une après l’autre, sur des runners <code>ubuntu-latest</code>.</li><li><b>Délai :</b> du début du premier job à la fin du dernier. <b>Cumul :</b> somme des durées des jobs.</li><li><b>Règle :</b> toutes les paires sont conservées ; la médiane limite l’effet d’un runner lent.</li></ul>
+<h2>5.3 Résultats</h2>
+<p class="cap">Table 8 – Durées des six paires, en secondes</p>
+<table><thead><tr><th>N°</th><th>Run CI</th><th>Run Security</th><th class="n">Délai<br>CI</th><th class="n">Délai<br>Security</th><th class="n">Délai<br>des deux</th><th class="n">Cumul<br>CI</th><th class="n">Cumul<br>Security</th></tr></thead><tbody><tr><td>1</td><td><a href='https://github.com/securestack-team/clinic-booking/actions/runs/50864880103'>50864880103</a></td><td><a href='https://github.com/securestack-team/clinic-booking/actions/runs/50864886249'>50864886249</a></td><td class='n'>70</td><td class='n'>113</td><td class='n'>113</td><td class='n'>99</td><td class='n'>386</td></tr><tr><td>2</td><td><a href='https://github.com/securestack-team/clinic-booking/actions/runs/50865295313'>50865295313</a></td><td><a href='https://github.com/securestack-team/clinic-booking/actions/runs/50865302004'>50865302004</a></td><td class='n'>131</td><td class='n'>130</td><td class='n'>132</td><td class='n'>158</td><td class='n'>406</td></tr><tr><td>3</td><td><a href='https://github.com/securestack-team/clinic-booking/actions/runs/50865766561'>50865766561</a></td><td><a href='https://github.com/securestack-team/clinic-booking/actions/runs/50865771732'>50865771732</a></td><td class='n'>67</td><td class='n'>131</td><td class='n'>133</td><td class='n'>89</td><td class='n'>435</td></tr><tr><td>4</td><td><a href='https://github.com/securestack-team/clinic-booking/actions/runs/50866234639'>50866234639</a></td><td><a href='https://github.com/securestack-team/clinic-booking/actions/runs/50866240651'>50866240651</a></td><td class='n'>85</td><td class='n'>136</td><td class='n'>139</td><td class='n'>110</td><td class='n'>440</td></tr><tr><td>5</td><td><a href='https://github.com/securestack-team/clinic-booking/actions/runs/50866736853'>50866736853</a></td><td><a href='https://github.com/securestack-team/clinic-booking/actions/runs/50866742772'>50866742772</a></td><td class='n'>63</td><td class='n'>127</td><td class='n'>128</td><td class='n'>86</td><td class='n'>445</td></tr><tr><td>6</td><td><a href='https://github.com/securestack-team/clinic-booking/actions/runs/50867229985'>50867229985</a></td><td><a href='https://github.com/securestack-team/clinic-booking/actions/runs/50867236086'>50867236086</a></td><td class='n'>68</td><td class='n'>118</td><td class='n'>120</td><td class='n'>86</td><td class='n'>415</td></tr><tr><td colspan='3'><b>Médiane</b></td><td class='n'><b>69</b></td><td class='n'><b>128,5</b></td><td class='n'><b>130</b></td><td class='n'><b>94</b></td><td class='n'><b>425</b></td></tr></tbody></table>
+<ul><li><b>Attente ajoutée par la sécurité : 53 s</b> (médiane des écarts calculés paire par paire, de 1 à 66 s). Le verdict complet arrive en 2 min 10, contre 1 min 09 pour la CI seule.</li><li><b>Temps machine :</b> Security représente 82 % du temps cumulé, soit 7 min 05 contre 1 min 34 pour la CI.</li><li><b>Parallélisme :</b> 7 min 05 de contrôles tiennent dans 2 min 08 d’attente.</li></ul>
+<p><b>Paire 2.</b> Le build .NET y a duré 121 s, contre environ 57 s d’habitude, sur un runner lent. La CI a donc fini presque en même temps que Security, d’où un écart de 1 s. Je garde cette paire, car elle montre la variation réelle des runners.</p>
+<figure style='width:88%;margin-left:auto;margin-right:auto'><svg viewBox='0 0 640 258' width='100%' font-family='Cambria,serif' font-size='12'><text x='192' y='15' text-anchor='end' fill='#111'>CodeQL (csharp)</text><rect x='200' y='6' width='327.4' height='11' rx='3' fill='#2a78d6'/><line x1='492.0' x2='560.0' y1='11.5' y2='11.5' stroke='#222'/><text x='567.0' y='15' fill='#333'>115,5 s</text><text x='192' y='31' text-anchor='end' fill='#111'>CodeQL (javascript-typescript)</text><rect x='200' y='22' width='168.7' height='11' rx='3' fill='#2a78d6'/><line x1='350.2' x2='384.3' y1='27.5' y2='27.5' stroke='#222'/><text x='391.3' y='31' fill='#333'>59,5 s</text><text x='192' y='47' text-anchor='end' fill='#111'>Build &amp; Test (.NET)</text><rect x='200' y='38' width='163.0' height='11' rx='3' fill='#eb6834'/><line x1='347.4' x2='543.0' y1='43.5' y2='43.5' stroke='#222'/><text x='550.0' y='47' fill='#333'>57,5 s</text><text x='192' y='63' text-anchor='end' fill='#111'>Trivy (dependencies &amp; config)</text><rect x='200' y='54' width='127.6' height='11' rx='3' fill='#2a78d6'/><line x1='299.2' x2='336.1' y1='59.5' y2='59.5' stroke='#222'/><text x='343.1' y='63' fill='#333'>45 s</text><text x='192' y='79' text-anchor='end' fill='#111'>CodeQL (python)</text><rect x='200' y='70' width='120.5' height='11' rx='3' fill='#2a78d6'/><line x1='299.2' x2='333.2' y1='75.5' y2='75.5' stroke='#222'/><text x='340.2' y='79' fill='#333'>42,5 s</text><text x='192' y='95' text-anchor='end' fill='#111'>CodeQL (actions)</text><rect x='200' y='86' width='103.5' height='11' rx='3' fill='#2a78d6'/><line x1='285.0' x2='327.6' y1='91.5' y2='91.5' stroke='#222'/><text x='334.6' y='95' fill='#333'>36,5 s</text><text x='192' y='111' text-anchor='end' fill='#111'>Semgrep (SAST)</text><rect x='200' y='102' width='102.0' height='11' rx='3' fill='#2a78d6'/><line x1='296.4' x2='304.9' y1='107.5' y2='107.5' stroke='#222'/><text x='311.9' y='111' fill='#333'>36 s</text><text x='192' y='127' text-anchor='end' fill='#111'>Checkov (IaC)</text><rect x='200' y='118' width='80.8' height='11' rx='3' fill='#2a78d6'/><line x1='273.7' x2='302.0' y1='123.5' y2='123.5' stroke='#222'/><text x='309.0' y='127' fill='#333'>28,5 s</text><text x='192' y='143' text-anchor='end' fill='#111'>Gitleaks (secrets)</text><rect x='200' y='134' width='58.1' height='11' rx='3' fill='#2a78d6'/><line x1='242.5' x2='262.4' y1='139.5' y2='139.5' stroke='#222'/><text x='269.4' y='143' fill='#333'>20,5 s</text><text x='192' y='159' text-anchor='end' fill='#111'>Hadolint (Dockerfile)</text><rect x='200' y='150' width='48.2' height='11' rx='3' fill='#2a78d6'/><line x1='242.5' x2='259.5' y1='155.5' y2='155.5' stroke='#222'/><text x='266.5' y='159' fill='#333'>17 s</text><text x='192' y='175' text-anchor='end' fill='#111'>Build &amp; Test (mobile)</text><rect x='200' y='166' width='43.9' height='11' rx='3' fill='#eb6834'/><line x1='231.2' x2='253.9' y1='171.5' y2='171.5' stroke='#222'/><text x='260.9' y='175' fill='#333'>15,5 s</text><text x='192' y='191' text-anchor='end' fill='#111'>Build &amp; Test (web)</text><rect x='200' y='182' width='42.5' height='11' rx='3' fill='#eb6834'/><line x1='236.9' x2='253.9' y1='187.5' y2='187.5' stroke='#222'/><text x='260.9' y='191' fill='#333'>15 s</text><text x='192' y='207' text-anchor='end' fill='#111'>Remediation tests (read-only)</text><rect x='200' y='198' width='36.9' height='11' rx='3' fill='#2a78d6'/><line x1='231.2' x2='242.5' y1='203.5' y2='203.5' stroke='#222'/><text x='249.5' y='207' fill='#333'>13 s</text><text x='192' y='223' text-anchor='end' fill='#111'>Agent tests (read-only)</text><rect x='200' y='214' width='15.6' height='11' rx='3' fill='#2a78d6'/><line x1='208.5' x2='222.7' y1='219.5' y2='219.5' stroke='#222'/><text x='229.7' y='223' fill='#333'>5,5 s</text><rect x='200' y='236' width='12' height='12' rx='2' fill='#2a78d6'/><text x='218' y='246'>Security</text><rect x='290' y='236' width='12' height='12' rx='2' fill='#eb6834'/><text x='308' y='246'>CI (build et tests)</text><line x1='430' x2='450' y1='242' y2='242' stroke='#222'/><text x='456' y='246'>min – max</text></svg><figcaption>Figure 2 – Durée médiane de chaque job sur les six paires.</figcaption></figure>
+<h2>5.4 Interprétation</h2>
+<p>Le job le plus long est <b>CodeQL (csharp)</b> (115,5 s en médiane). Accélérer les scanners courts ne changerait donc presque pas l’attente : c’est ce job qu’il faut traiter en premier.</p>
+<h2>5.5 Portée</h2>
+<p>La mesure porte sur un seul commit et six répétitions, le même jour. Les runners sont partagés, donc les durées varient. Le triage IA et la remédiation ne tournent que sur les PR et le DAST a son propre workflow : ils ne sont pas compris ici. La CI de référence contient déjà l’audit des dépendances NuGet et npm ; le coût total de la sécurité est donc légèrement sous-estimé.</p>
+
+<h1>6. Difficultés, limites et suite</h1>
+<h2>6.1 Difficultés techniques rencontrées</h2>
+<p class="cap">Table 9 – Problèmes et solutions</p>
+<table><thead><tr><th style="width:42%">Problème</th><th>Solution</th></tr></thead><tbody>
+<tr><td>Branches du 20 octobre sans PR avant le 3 novembre</td><td>PR plus petites et ouvertes dès que le travail est prêt</td></tr>
+<tr><td>La PR de l’agent partait de la branche Semgrep ; GitHub l’a fermée à la fusion de celle-ci</td><td>PR rouverte et rattachée à <code>main</code> ; depuis, chaque PR part de <code>main</code></td></tr>
+<tr><td>L’agent exécutait du code de la PR avec un jeton</td><td>Exécution depuis la base approuvée (<a href='https://github.com/securestack-team/clinic-booking/pull/36'>#36</a>)</td></tr>
+<tr><td>Un scanner pouvait rester vert malgré une faille</td><td>Quality gate SARIF, qui échoue aussi si le rapport manque (<a href='https://github.com/securestack-team/clinic-booking/pull/93'>#93</a>)</td></tr>
+<tr><td>Premières mesures sur des commits différents</td><td>Nouvelle mesure appariée sur un seul commit (chapitre 5)</td></tr></tbody></table>
+<h2>6.2 Limites</h2>
+<ul><li><b>Une pipeline verte ne prouve pas l’absence de faille.</b> Sur la PR de démonstration <a href='https://github.com/securestack-team/clinic-booking/pull/46'>#46</a>, un faux secret et une injection SQL volontaires n’ont pas été détectés.</li><li><b>Images :</b> elles sont scannées au déploiement, pas à chaque PR.</li><li><b>DAST :</b> le job échoue sur une alerte High, mais il ne fait pas partie des 14 contrôles obligatoires.</li><li><b>Mobile :</b> MobSF n’est pas intégré, faute d’APK produit par la pipeline.</li><li><b>Correction de code C# par Gemini :</b> non démontrée. Le contrat de publication du bot n’accepte aujourd’hui que les mises à jour de paquets NuGet. L’élargir demande une modification du module d’Abdedaym et une revue de sécurité.</li></ul>
+<h2>6.3 Suite proposée</h2>
+<p>Mes priorités : scanner les images à chaque PR, rendre le DAST obligatoire pour les PR qui touchent l’API, produire un SBOM et signer les images, puis analyser un APK avec MobSF.</p>
+<h2>6.4 Utilisation d’un assistant IA</h2>
+<p>Comme l’indique le rapport final (section 10.3.4), l’équipe a utilisé Claude Code comme assistant, notamment pour les fichiers YAML des workflows. En décembre, je l’ai utilisé pour les PR <a href='https://github.com/securestack-team/clinic-booking/pull/93'>#93</a> à <a href='https://github.com/securestack-team/clinic-booking/pull/96'>#96</a>, les mesures et la rédaction de ce rapport. Les changements du dépôt sont passés par la même pipeline et la même revue que le reste.</p>
+
+<h1>7. Conclusion</h1>
+<p>Mon travail a consisté à étendre la pipeline et à rendre tous ses scanners réellement bloquants. La base d’Ali contrôlait déjà les secrets, les dépendances et le code C# et JavaScript. Aujourd’hui, la pipeline couvre l’API, le site, l’application mobile, l’infrastructure et le code Python de l’IA, et 14 contrôles doivent être verts avant une fusion.</p>
+<p>Le résultat le plus utile est venu d’une question simple posée à notre propre travail : si ce scanner trouve une faille grave, est-ce que la fusion s’arrête vraiment ? Pour trois outils, la réponse était non. La PR <a href='https://github.com/securestack-team/clinic-booking/pull/93'>#93</a> a corrigé ce point.</p>
+<p>J’ai aussi mesuré ce que cette protection coûte : environ 53 secondes d’attente de plus que la CI seule, sur un même commit. Ce coût reste faible, car les contrôles tournent en parallèle.</p>
+<p>La sécurité reste un travail d’équipe : les scanners bloquent, l’IA aide à trier, et une personne prend la décision finale.</p>
+
+<p class="cap" style="text-align:left;margin-top:10pt"><b>Sources :</b> rapport final de l’équipe (décembre 2026) ; historique Git, Pull Requests et exécutions GitHub Actions du dépôt, consultés le 21 décembre 2026 ; <code>docs/performance-pipeline.md</code> et <code>docs/risk-assessment.md</code>.</p>
+</body></html>
