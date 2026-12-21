@@ -8,14 +8,82 @@ variable "alert_email" {
   default     = ""
 }
 
+# ── Clés KMS gérées par l'équipe (rotation annuelle automatique) ─────────────
+# Chiffrent les journaux et les topics SNS. La politique autorise CloudWatch à publier
+# dans les topics chiffrés et CloudWatch Logs à chiffrer les deux groupes de journaux.
+
+data "aws_caller_identity" "current" {}
+
+locals {
+  account_id = data.aws_caller_identity.current.account_id
+  kms_policy = {
+    for region in [var.region, "us-east-1"] : region => jsonencode({
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Sid       = "AccountAdministration"
+          Effect    = "Allow"
+          Principal = { AWS = "arn:aws:iam::${local.account_id}:root" }
+          Action    = "kms:*"
+          Resource  = "*"
+        },
+        {
+          Sid       = "CloudWatchAlarmsPublishToEncryptedTopics"
+          Effect    = "Allow"
+          Principal = { Service = "cloudwatch.amazonaws.com" }
+          Action    = ["kms:Decrypt", "kms:GenerateDataKey*"]
+          Resource  = "*"
+          Condition = { StringEquals = { "aws:SourceAccount" = local.account_id } }
+        },
+        {
+          Sid       = "CloudWatchLogsEncryptDemoLogGroups"
+          Effect    = "Allow"
+          Principal = { Service = "logs.${region}.amazonaws.com" }
+          Action    = ["kms:Encrypt*", "kms:Decrypt*", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:Describe*"]
+          Resource  = "*"
+          Condition = {
+            ArnLike = { "kms:EncryptionContext:aws:logs:arn" = "arn:aws:logs:${region}:${local.account_id}:log-group:/clinic-demo/*" }
+          }
+        },
+      ]
+    })
+  }
+}
+
+resource "aws_kms_key" "monitoring" {
+  description             = "clinic-demo : journaux et alertes (${var.region})"
+  enable_key_rotation     = true
+  deletion_window_in_days = 7
+  policy                  = local.kms_policy[var.region]
+}
+
+resource "aws_kms_alias" "monitoring" {
+  name          = "alias/clinic-demo-monitoring"
+  target_key_id = aws_kms_key.monitoring.key_id
+}
+
+resource "aws_kms_key" "monitoring_us_east_1" {
+  provider                = aws.us_east_1
+  description             = "clinic-demo : alerte de disponibilite (us-east-1)"
+  enable_key_rotation     = true
+  deletion_window_in_days = 7
+  policy                  = local.kms_policy["us-east-1"]
+}
+
+resource "aws_kms_alias" "monitoring_us_east_1" {
+  provider      = aws.us_east_1
+  name          = "alias/clinic-demo-monitoring"
+  target_key_id = aws_kms_key.monitoring_us_east_1.key_id
+}
+
 # ── Journaux ─────────────────────────────────────────────────────────────────
 
 resource "aws_cloudwatch_log_group" "app" {
   for_each = toset(["caddy", "api"])
-  #checkov:skip=CKV_AWS_158:Chiffrement par la clé gérée par CloudWatch Logs (activé par défaut) ; une clé KMS dédiée coûte sans bénéfice pour une démonstration
   #checkov:skip=CKV_AWS_338:Rétention de 30 jours : l'environnement est détruit après la soutenance
   name              = "/clinic-demo/${each.key}"
   retention_in_days = 30
+  kms_key_id        = aws_kms_key.monitoring.arn
 }
 
 # Le démon Docker du serveur écrit dans ces deux groupes, et nulle part ailleurs.
@@ -36,7 +104,7 @@ resource "aws_iam_role_policy" "logs" {
 
 resource "aws_sns_topic" "alerts" {
   name              = "clinic-demo-alerts"
-  kms_master_key_id = "alias/aws/sns"
+  kms_master_key_id = aws_kms_key.monitoring.arn
 }
 
 resource "aws_sns_topic_subscription" "email" {
@@ -145,7 +213,7 @@ resource "aws_route53_health_check" "site" {
 resource "aws_sns_topic" "alerts_us_east_1" {
   provider          = aws.us_east_1
   name              = "clinic-demo-alerts"
-  kms_master_key_id = "alias/aws/sns"
+  kms_master_key_id = aws_kms_key.monitoring_us_east_1.arn
 }
 
 resource "aws_sns_topic_subscription" "email_us_east_1" {
