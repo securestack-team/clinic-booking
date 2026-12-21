@@ -4,9 +4,9 @@
 # Le rôle ne peut qu'envoyer une commande au serveur de démonstration et en lire le résultat.
 
 variable "github_repository" {
-  description = "Dépôt autorisé à déployer."
+  description = "Dépôt autorisé à déployer, sous la forme du sujet OIDC immuable de GitHub (organisation@id/dépôt@id) : un dépôt renommé ou recréé sous le même nom n'obtient pas le rôle."
   type        = string
-  default     = "securestack-team/clinic-booking"
+  default     = "securestack-team@341642887/clinic-booking@1416064757"
 }
 
 variable "github_environment" {
