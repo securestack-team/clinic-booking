@@ -1,0 +1,8 @@
+# Exceptions du scan Trivy de deploy.sh. Règle : une ligne n'est admise que pour une CVE sans
+# version corrigée publiée, avec justification, et elle expire (exp:) pour forcer la revue.
+# Tout autre High/Critical, corrigeable ou non, bloque le déploiement.
+
+# go-jose v3 (embarqué dans le binaire Caddy) : déni de service, aucun correctif publié au
+# 21/12/2026 (statut Trivy « affected »). Pas d'exécution de code ; l'application n'expose aucun
+# point d'entrée acceptant des JWS/JWE. À retirer dès qu'une version corrigée existe.
+CVE-2026-116587 exp:2027-01-31

@@ -150,7 +150,7 @@ jobs:
         run: |
           mkdir -p reports
           docker run --rm -v "$PWD:/repo:ro" -w /repo hadolint/hadolint:v2.12.0 \
-            hadolint --no-fail --format sarif api/Dockerfile web/Dockerfile > reports/hadolint.sarif
+            hadolint --no-fail --format sarif api/Dockerfile web/Dockerfile infra/aws/images/caddy/Dockerfile infra/aws/images/postgres/Dockerfile > reports/hadolint.sarif
       - name: Upload SARIF
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:

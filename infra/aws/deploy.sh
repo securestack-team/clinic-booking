@@ -1,7 +1,7 @@
 #!/bin/bash
 # Exécuté sur le serveur par le workflow deploy-aws.yml (via SSM), dans /opt/clinic déjà positionné
-# sur le commit à déployer. Les images sont construites, scannées par Trivy, et ne remplacent
-# les conteneurs en service que si le scan ne trouve aucune vulnérabilité High ou Critical corrigeable.
+# sur le commit à déployer. Toutes les images sont construites, scannées par Trivy, et ne remplacent
+# les conteneurs en service que si le scan ne trouve aucune vulnérabilité High ou Critical.
 set -euo pipefail
 cd /opt/clinic
 
@@ -10,17 +10,42 @@ SITE_HOST=$(grep '^SITE_HOST=' .env | cut -d= -f2)
 TRIVY_IMAGE=aquasec/trivy:0.74.0
 
 echo "== Construction des images ($(git rev-parse --short HEAD))"
-"${COMPOSE[@]}" build api web
+"${COMPOSE[@]}" build --pull
 
-echo "== Scan Trivy des images construites (échec sur High/Critical corrigeables)"
-for image in clinic-api:latest clinic-web:latest; do
+# Toutes les images que compose va démarrer sont scannées, y compris Caddy et PostgreSQL.
+# Aucun filtre --ignore-unfixed : tout High/Critical bloque, sauf une CVE listée dans
+# infra/aws/.trivyignore (uniquement sans correctif publié, justifiée, avec date d'expiration).
+REPORTS="/opt/clinic-reports/$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)"
+mkdir -p "$REPORTS"
+mapfile -t IMAGES < <("${COMPOSE[@]}" config --images | sort -u)
+echo "== Scan Trivy de ${#IMAGES[@]} images (échec sur tout High/Critical) ; rapports : $REPORTS"
+failed=0
+for image in "${IMAGES[@]}"; do
+  name=${image//[:\/]/_}
+  set +e
   docker run --rm \
     -v /var/run/docker.sock:/var/run/docker.sock:ro \
     -v trivy-cache:/root/.cache \
+    -v "$PWD/infra/aws/.trivyignore:/trivyignore:ro" \
+    -v "$REPORTS:/reports" \
     "$TRIVY_IMAGE" image --quiet --scanners vuln \
-    --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image"
-  echo "$image : aucune vulnérabilité High/Critical corrigeable"
+    --severity HIGH,CRITICAL --ignorefile /trivyignore --show-suppressed --exit-code 1 \
+    --format json --output "/reports/$name.json" "$image"
+  code=$?
+  set -e
+  # Rapport lisible dans le journal du déploiement (archivé comme artefact par le workflow).
+  docker run --rm -v "$REPORTS:/reports" "$TRIVY_IMAGE" convert --quiet --format table "/reports/$name.json"
+  if [ "$code" -eq 0 ]; then
+    echo "$image : aucune vulnérabilité High/Critical"
+  else
+    echo "$image : vulnérabilités High/Critical, déploiement refusé" >&2
+    failed=1
+  fi
 done
+if [ "$failed" -ne 0 ]; then
+  echo "Scan Trivy en échec : les conteneurs en service ne sont pas remplacés." >&2
+  exit 1
+fi
 
 echo "== Mise en service"
 "${COMPOSE[@]}" up -d --remove-orphans

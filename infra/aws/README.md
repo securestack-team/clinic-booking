@@ -33,8 +33,11 @@ Chaque fusion sur `main` lance `.github/workflows/deploy-aws.yml` :
 1. même barrière que le déploiement Azure : branche `main` uniquement, CI et Security réussis sur le SHA exact ;
 2. connexion par OIDC au rôle `clinic-demo-github-deploy` (`deploy_role.tf`), qui n'accepte que l'environnement
    GitHub `aws-demo`, lui-même restreint à `main` ; le rôle ne peut qu'envoyer une commande SSM à ce serveur ;
-3. sur le serveur, `deploy.sh` construit les images, les scanne avec Trivy (échec sur High/Critical corrigeables)
-   **avant** de remplacer les conteneurs, puis vérifie `/health` ;
+3. sur le serveur, `deploy.sh` construit toutes les images (API, site, et Caddy et PostgreSQL reconstruits
+   dans `images/`), les scanne avec Trivy **avant** de remplacer les conteneurs, puis vérifie `/health`.
+   Tout High/Critical bloque ; seule une CVE sans correctif publié peut figurer dans `.trivyignore`,
+   justifiée et avec une date d'expiration. Les rapports JSON restent dans `/opt/clinic-reports/` et le
+   journal du déploiement est archivé comme artefact du workflow ;
 4. le workflow DAST scanne ensuite l'URL publique (`STAGING_URL`).
 
 Variables de dépôt : `AWS_DEPLOY_ROLE_ARN`, `AWS_INSTANCE_ID`, `AWS_REGION`, `STAGING_URL` (aucun secret).
