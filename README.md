@@ -16,9 +16,9 @@ Sadqi).
 **Le sujet du projet :** la **pipeline DevSecOps** qui protège cette application. Chaque Pull
 Request est automatiquement :
 1. compilée et testée ;
-2. analysée par six scanners de sécurité, puis attaquée par OWASP ZAP ;
+2. analysée par six scanners de sécurité ; ZAP analyse aussi les PR touchant le périmètre API ;
 3. triée par un agent IA qui calcule un score de risque ;
-4. corrigée, si possible, par un bot qui ouvre une Pull Request de correctif ;
+4. susceptible de recevoir une PR corrective du bot, dans son périmètre contrôlé ;
 5. bloquée tant qu'une faille grave ou un secret subsiste ;
 6. relue par un humain avant d'être fusionnée.
 
@@ -35,7 +35,7 @@ tools*, International Journal of Information Security 24:11.
 6. [Configuration](#configuration)
 7. [Tests](#tests)
 8. [La pipeline DevSecOps](#la-pipeline-devsecops)
-9. [Déploiement sur Azure](#déploiement-sur-azure)
+9. [Déploiement et monitoring](#déploiement-et-monitoring)
 10. [Mesures de sécurité de l'application](#mesures-de-sécurité-de-lapplication)
 11. [Documentation](#documentation)
 12. [Contribuer](#contribuer)
@@ -52,24 +52,33 @@ tools*, International Journal of Information Security 24:11.
 
 ## Architecture
 
-```
- Navigateur ──► Site web React (nginx non-root) ─┐
-                                                 ├─HTTPS + JWT─► API ASP.NET Core ──► PostgreSQL
- Mobile Expo (token dans SecureStore) ───────────┘               (.NET 10, Identity)   (réseau privé)
+**AWS est l'environnement opérationnel de démonstration.** Azure constitue une architecture
+Terraform préparée et validée, **non déployée** (crédit Azure for Students épuisé).
 
- Pull Request ─► GitHub Actions
-                  ├─ CI : build + tests xUnit + paquets NuGet vulnérables
-                  ├─ Security : Gitleaks, Trivy, Semgrep, CodeQL, Checkov, Hadolint ─► SARIF
-                  │      └─► Agent IA (Gemini) : déduplication + Risk Score + commentaire
-                  │      └─► Remédiation : PR de correctif (jamais fusionnée seule)
-                  ├─ DAST : OWASP ZAP contre l'API en fonctionnement
-                  └─ Ruleset main : 1 approbation + checks verts obligatoires
- Merge sur main ─► Deploy : image scannée ─► ACR ─► Azure Container Apps (connexion OIDC)
+```mermaid
+flowchart LR
+  WebClient[Navigateur] -->|HTTPS| Caddy
+  Mobile["Mobile Expo / SecureStore"] -->|HTTPS + JWT| Caddy
+  subgraph AWS["AWS — démonstration opérationnelle, EC2 unique"]
+    subgraph Compose["Docker Compose — réseau interne"]
+      Caddy["Caddy — terminaison TLS"] -->|"/"| Web["React / nginx non-root"]
+      Caddy -->|"/api/* et /health"| API["ASP.NET Core 10 / Identity / JWT"]
+      API --> DB[(PostgreSQL 17)]
+    end
+    Logs[CloudWatch Logs et alarmes] --> SNS["SNS — notifications e-mail"]
+    Probe["Route 53 — sonde HTTPS /health"] --> Logs
+    Caddy -->|journaux| Logs
+    API -->|journaux| Logs
+  end
+  GH["GitHub Actions — CI et Security, même SHA"] -->|OIDC / SSM| Compose
+  GH --> ZAP["DAST ZAP — API locale puis démonstration AWS"]
+  Azure["Azure préparé, non déployé : ACR / Container Apps / PostgreSQL privé / Monitor"]
 ```
 
-Cible Azure : Container Apps + PostgreSQL Flexible Server dans un réseau privé + Log Analytics
-et alertes Azure Monitor. Les DFD de sécurité (application, authentification, rendez-vous,
-pipeline, agent IA, remédiation, Azure) sont dans [`docs/diagrams/`](docs/diagrams/).
+Le navigateur et l'API partagent la même origine sur AWS ; la base n'est pas exposée.
+Le déploiement reste une démonstration sur un serveur unique, sans haute disponibilité ni
+sauvegarde de base automatisée. Les DFD de sécurité sont dans
+[`docs/diagrams/`](docs/diagrams/) ; la configuration AWS dans [`infra/aws/`](infra/aws/README.md).
 
 ## Structure du dépôt
 
@@ -82,8 +91,9 @@ web/                     site web React + Vite + TypeScript (servi par nginx non
 mobile/                  application Expo (React Native)
 security/agent/          agent IA de triage des rapports SARIF (Python)
 security/remediation/    bot de remédiation automatique (Python)
-infra/terraform/         infrastructure Azure (Container Apps, PostgreSQL, ACR, alertes)
-.github/workflows/       ci.yml, security.yml, dast.yml, deploy.yml
+infra/aws/               démonstration EC2, Caddy, CloudWatch, SNS, OIDC/SSM et scans d’images
+infra/terraform/         architecture Azure validée, non déployée
+.github/workflows/       ci.yml, security.yml, dast.yml, deploy-aws.yml, deploy.yml
 .github/dependabot.yml   mises à jour automatiques des dépendances
 docs/                    threat model, analyse de risques, tests, preuves, captures
 docker-compose.yml       environnement local complet (API + PostgreSQL + web)
@@ -94,12 +104,15 @@ docker-compose.yml       environnement local complet (API + PostgreSQL + web)
 
 | Outil | Version | Pour |
 |---|---|---|
-| Docker + Docker Compose | Docker Desktop 4.x | lancer tout le projet en local (**suffisant pour la démo**) |
+| Git | version récente | cloner le dépôt |
+| Docker + Docker Compose | Engine avec Compose v2 récent, ou Docker Desktop | lancer les services locaux |
+| OpenSSL, curl et jq | versions récentes | générer les secrets et essayer l’API |
 | .NET SDK | 10.0 | développer et tester l'API sans Docker |
 | Node.js | 22 LTS | développer le site web et l'application mobile |
 | Python | 3.12 | tester l'agent IA et la remédiation |
-| Terraform | ≥ 1.9 | infrastructure Azure |
-| Azure CLI | 2.x | déploiement Azure |
+| Terraform | ≥ 1.9 | valider les infrastructures AWS et Azure |
+| AWS CLI | v2 avec prise en charge de la session choisie | administration AWS, facultative en local |
+| Azure CLI | 2.x | cible Azure, facultative en local |
 
 ## Installation et exécution locale
 
@@ -115,7 +128,7 @@ Dans `.env`, remplacer au minimum `POSTGRES_PASSWORD` et `JWT_KEY` par des valeu
 
 ```bash
 openssl rand -hex 24          # pour POSTGRES_PASSWORD
-openssl rand -base64 48       # pour JWT_KEY (32 caractères minimum)
+openssl rand -base64 48       # pour JWT_KEY (32 octets minimum)
 ```
 
 Le fichier `.env` est ignoré par Git : il ne doit jamais être commité.
@@ -178,11 +191,15 @@ docker compose down -v     # supprime aussi la base
 
 ```bash
 # API : configurer la base et la clé JWT avec les user-secrets (voir api/README.md)
-cd api && dotnet run --project src/ClinicBooking.Api --launch-profile http --urls http://localhost:8080
+(cd api && dotnet run --project src/ClinicBooking.Api --launch-profile http --urls http://localhost:8080)
 
-# Site web : http://localhost:5173
-cd web && npm ci && VITE_API_URL=http://localhost:8080 npm run dev
+# Dans un autre terminal, depuis la racine : http://localhost:5173
+(cd web && npm ci && VITE_API_URL=http://localhost:8080 npm run dev)
 ```
+
+PostgreSQL doit être disponible et configuré avant le lancement sans Docker ; voir
+[`api/README.md`](api/README.md) pour la connexion, les migrations et les user-secrets.
+Les variables du fichier `.env` Docker ne sont pas automatiquement chargées par `dotnet run`.
 
 ### Application mobile
 
@@ -192,6 +209,10 @@ npm ci
 export EXPO_PUBLIC_API_URL=https://<url-https-de-l-api>   # le client refuse HTTP en clair
 npm start                                                  # puis scanner le QR code avec Expo Go
 ```
+
+L’URL doit être accessible depuis le téléphone : `localhost` désigne le téléphone, et
+l’API HTTP locale nécessite une exposition HTTPS adaptée. Expo Go sert le développement ;
+les captures fournies par Freddy sont dans [`mobile-preview-captures/`](mobile-preview-captures/).
 
 Le token est stocké dans `expo-secure-store`, jamais dans AsyncStorage. Détails et build APK :
 [`mobile/README.md`](mobile/README.md).
@@ -210,7 +231,8 @@ dépôt.
 | `CORS_ALLOWED_ORIGIN` | seule origine autorisée à appeler l'API | `http://localhost:5173` |
 | `AUTH_RATE_LIMIT_PERMIT_LIMIT`, `AUTH_RATE_LIMIT_WINDOW_SECONDS` | limite des routes d'authentification | `5` par `60` s |
 | `SEED_ENABLED`, `SEED_DOCTOR_PASSWORD` | comptes médecins de démonstration | désactivé |
-| `VITE_API_URL` (web) / `EXPO_PUBLIC_API_URL` (mobile) | URL publique de l'API (pas un secret) | `http://localhost:8080` |
+| `VITE_API_URL` (web) | URL de l’API injectée au build | `http://localhost:8080` en local ; même origine sur AWS |
+| `EXPO_PUBLIC_API_URL` (mobile) | URL HTTPS de l’API, accessible depuis le téléphone | à définir, HTTP refusé |
 
 Secrets de la pipeline (paramètres GitHub, jamais dans le code) :
 
@@ -218,22 +240,27 @@ Secrets de la pipeline (paramètres GitHub, jamais dans le code) :
 |---|---|
 | `GEMINI_API_KEY` | agent IA de triage et patchs proposés par la remédiation |
 | `AUTOFIX_TOKEN` (optionnel) | bot de remédiation, pour relancer la pipeline sur ses PR |
+| `AWS_DEPLOY_ROLE_ARN`, `AWS_INSTANCE_ID`, `AWS_REGION` | variables de dépôt pour le CD AWS par OIDC/SSM ; environnement `aws-demo` |
+| `STAGING_URL` | URL HTTPS de démonstration utilisée par le CD et le DAST (AWS actuellement) |
 | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | connexion OIDC du déploiement (environnement `staging`) |
-| `ACR_NAME`, `AZURE_RESOURCE_GROUP`, `API_CONTAINER_APP`, `WEB_CONTAINER_APP`, `STAGING_URL` | déploiement et scan ZAP du staging |
+| `ACR_NAME`, `AZURE_RESOURCE_GROUP`, `API_CONTAINER_APP`, `WEB_CONTAINER_APP` | déploiement et scan ZAP du staging |
 
 ## Tests
 
 | Partie | Commande (depuis le dossier indiqué) | Ce qui est vérifié |
 |---|---|---|
 | API | `api/` : `dotnet test` | endpoints, et tests de sécurité : 401 (sans token, token expiré ou mal signé), accès au rendez-vous d'un autre patient → 404 (BOLA), `patientId` forgé ignoré, 403 par rôle, 400, 409, 429, HSTS, CORS, erreurs sans détails internes, Swagger absent en production |
-| Web | `web/` : `npm ci && npm run lint && npm run build` | typage, règles `eslint-plugin-security` |
+| Web | `web/` : `npm ci && npm run lint && npm test && npm run build` | tests de pagination, typage, règles `eslint-plugin-security` |
 | Mobile | `mobile/` : `npm ci && npm run typecheck && npm run test:session` | cycle de session du token |
 | Agent IA | `security/agent/` : `python3 -m unittest` | parsing SARIF, déduplication, score, masquage des secrets, sortie du LLM validée |
 | Remédiation | `security/remediation/` : `python3 -m unittest` | correctifs, garde-fous (chemins interdits, taille, pas de merge) |
-| Infra | `infra/terraform/` : `terraform init -backend=false && terraform validate` | configuration Terraform |
+| Infra | `infra/aws/` ou `infra/terraform/` : `terraform init -backend=false && terraform validate` | configuration Terraform |
 
 Les tests de l'API utilisent EF Core InMemory et une clé JWT générée pour les tests. Le test
 de concurrence sur PostgreSQL réel s'active avec la variable `CLINICBOOKING_TEST_POSTGRES`.
+En CI, cette variable active le test PostgreSQL sur une base jetable. Pour inclure le test
+d’isolation Docker de la remédiation : `RUN_SANDBOX_DOCKER_TESTS=1 python3 -m unittest`
+dans `security/remediation/` (Docker requis).
 Le détail des tests de sécurité est dans [`docs/tests-securite.md`](docs/tests-securite.md).
 
 ## La pipeline DevSecOps
@@ -242,20 +269,72 @@ Le détail des tests de sécurité est dans [`docs/tests-securite.md`](docs/test
 
 | Workflow | Déclencheur | Jobs |
 |---|---|---|
-| [`ci.yml`](.github/workflows/ci.yml) | chaque PR et push sur `main` | build + tests .NET, paquets NuGet vulnérables (échec sur High/Critical) |
-| [`security.yml`](.github/workflows/security.yml) | chaque PR et push sur `main` | **Gitleaks** (secrets, tout l'historique), **Trivy** (dépendances et configuration), **Semgrep** (SAST), **CodeQL** (C#, JS/TS, workflows), **Checkov** (Terraform), **Hadolint** (Dockerfiles), **agent IA**, **remédiation** |
-| [`dast.yml`](.github/workflows/dast.yml) | PR touchant l'API, push sur `main`, après déploiement | **OWASP ZAP** : scan authentifié de l'API en mode Production (locale dans le runner, puis staging) |
-| [`deploy.yml`](.github/workflows/deploy.yml) | push sur `main` | vérification de la branche et des checks du commit exact → build → scan Trivy de l'image → push ACR → mise à jour Container Apps (OIDC) |
+| [`ci.yml`](.github/workflows/ci.yml) | `pull_request`, `push` sur `main`, `workflow_dispatch` | builds et tests .NET/web/mobile ; audits NuGet/npm, blocage High/Critical |
+| [`security.yml`](.github/workflows/security.yml) | `pull_request`, `push` sur `main`, `workflow_dispatch` | Gitleaks, Trivy, Semgrep, Checkov, Hadolint, CodeQL **Actions, C#, JS/TS et Python** ; tests agent/remédiation ; triage et propositions sur PR |
+| [`dast.yml`](.github/workflows/dast.yml) | PR modifiant `api/**`, `docker-compose.yml`, ce workflow ou `.github/scripts/zap_summary.py` ; push `main` ; fin de `Deploy Staging` ou `Deploy AWS demo` ; lancement manuel | ZAP authentifié contre l’API locale en Production ; staging après succès du déploiement ou lancement manuel si `STAGING_URL` est défini ; blocage sur High |
+| [`deploy-aws.yml`](.github/workflows/deploy-aws.yml) | push `main`, `workflow_dispatch` | branche `main` et CI/Security réussis au SHA exact → OIDC → SSM → build et scan des **quatre images** → remplacement des conteneurs → `/health` ; ignoré sans `AWS_DEPLOY_ROLE_ARN` |
+| [`deploy.yml`](.github/workflows/deploy.yml) | push `main`, `workflow_dispatch` | cible Azure préparée : mêmes barrières → build/scan → ACR → Container Apps ; ignoré sans `ACR_NAME` |
 
-Chaque scanner produit un rapport **SARIF**, visible dans l'onglet *Security → Code scanning*
-et conservé en artefact.
+Les scanners publient des rapports SARIF et des artefacts ; les tests produisent leurs
+résumés, ZAP des rapports HTML/JSON/Markdown, le CD AWS un journal de déploiement.
+Les jobs de scans s’exécutent en parallèle ; le triage dépend de leurs résultats.
+Le Risk Score IA ne remplace jamais les sévérités brutes des gates.
 
 ### Protection de `main` (ruleset)
 
 - Aucun push direct, aucun force-push, aucune exception, même pour les administrateurs.
 - Pull Request obligatoire avec **1 approbation** d'un autre membre.
-- Checks obligatoires : Gitleaks, Trivy, CodeQL et Build & Test.
+- **14 checks obligatoires** : Gitleaks, Trivy, Semgrep, Checkov, Hadolint ; les quatre
+  analyses CodeQL (Actions, C#, JS/TS, Python) ; Build & Test (.NET, web, mobile) ;
+  Agent tests (read-only) et Remediation tests (read-only).
+- Le DAST est automatisé, mais ne figure pas dans les checks obligatoires du ruleset.
 - Une alerte CodeQL de sévérité **High ou plus** bloque la fusion.
+
+### Résultats finaux vérifiés
+
+État GitHub consulté le **21 décembre 2026**, `main` :
+[`6c36ac2`](https://github.com/securestack-team/clinic-booking/commit/6c36ac2af8ad8bf067b2a29d93ec572e971b5c52).
+Ces résultats proviennent des exécutions existantes, sans relancer les workflows.
+
+| Résultat | Preuve et portée |
+|---|---|
+| **61 tests API, 4 Web, 2 mobiles réussis** | [CI du commit final](https://github.com/securestack-team/clinic-booking/actions/runs/50876791065), dont PostgreSQL jetable ; les 2 tests mobiles couvrent le cycle de session, pas une campagne complète sur appareil |
+| **92 tests de remédiation réussis** | [Security du commit final](https://github.com/securestack-team/clinic-booking/actions/runs/50876790817), isolation Docker activée ; également 90 tests agent et 5 tests de gate |
+| **42 menaces modélisées** | Registre T1–T42 : [`docs/risk-assessment.md`](docs/risk-assessment.md) ; ce sont des scénarios STRIDE, pas 42 vulnérabilités découvertes |
+| **3 déploiements automatiques AWS réussis** | [Premier](https://github.com/securestack-team/clinic-booking/actions/runs/50838413911), [deuxième](https://github.com/securestack-team/clinic-booking/actions/runs/50850210318), [dernier](https://github.com/securestack-team/clinic-booking/actions/runs/50876791119) : OIDC/SSM et contrôle public `/health` ; le dernier déploie le SHA ci-dessus |
+| **DAST AWS : 0 High, 0 Medium, 2 Low, 4 Info** | [Exécution finale](https://github.com/securestack-team/clinic-booking/actions/runs/50877450195), artefact `zap-staging`, fichier `zap-staging.json` ; nombres d’alertes, pas d’instances ; les alertes résiduelles restent présentes |
+| **PR corrective #76 créée par le bot et approuvée par un humain** | [PR #76](https://github.com/securestack-team/clinic-booking/pull/76), issue de [#74](https://github.com/securestack-team/clinic-booking/pull/74) : Newtonsoft.Json 12.0.1 → 13.0.1 ; toujours ouverte en draft vers `demo/remediation-final-dec08`, **non fusionnée**, sans fusion automatique |
+| **11 pratiques Tier 1 prises en compte** | Synthèse ci-dessous : preuves d’exécution et limites distinguées, notamment pour le monitoring |
+
+**Traçabilité :** le total de deux déploiements appartient à un état antérieur ; trois sont
+maintenant réussis. Les anciens nombres de tests et les statuts « planifié » des documents
+datés ne décrivent pas nécessairement ce commit. Le chiffre annoncé de **17 exigences de
+sécurité** n’a pas pu être rapproché d’un registre de 17 exigences identifiées dans le dépôt :
+il reste **à confirmer**, sans le présenter comme un résultat vérifié.
+
+### Synthèse des 11 pratiques Tier 1
+
+Les pratiques suivent [Prates et Pereira, *DevSecOps practices and tools*](https://doi.org/10.1007/s10207-024-00914-z).
+Une pratique implémentée ne constitue ni une certification ni une couverture exhaustive.
+
+| Pratique | Outils et intégration | Preuve / limite |
+|---|---|---|
+| SAST | CodeQL (4 langages), Semgrep ; jobs Security et gates de fusion | [Security final](https://github.com/securestack-team/clinic-booking/actions/runs/50876790817) |
+| DAST | ZAP authentifié, API locale puis URL AWS après CD | [Rapport final](https://github.com/securestack-team/clinic-booking/actions/runs/50877450195), 2 Low et 4 Info restants |
+| Automated Security Testing | xUnit, tests agent/gates/remédiation ; CI et Security | [Tests API](docs/tests-securite.md), CI et Security finaux ci-dessus |
+| Vulnerability Scanning | Trivy, audits NuGet/npm, Dependabot ; PR et scans d’images avant CD | [Security](.github/workflows/security.yml), [CD AWS](.github/workflows/deploy-aws.yml) ; exceptions CVE datées dans l’allowlist AWS |
+| Continuous Monitoring | CloudWatch Logs/alarmes, Route 53, SNS/KMS | [Configuration](infra/aws/monitoring.tf) et [attestation d’actions SNS réussies](https://github.com/securestack-team/clinic-booking/pull/101#issuecomment-7910301478) ; réception e-mail non vérifiée indépendamment |
+| Continuous Integration | GitHub Actions : builds, tests et audits sur PR et `main` | [CI finale](https://github.com/securestack-team/clinic-booking/actions/runs/50876791065) |
+| Threat Modeling | STRIDE, DFD, matrice probabilité × impact, 42 scénarios | [Threat model v2](docs/threat-model-v2.md), [registre](docs/risk-assessment.md) ; évaluations datées à réconcilier avec AWS |
+| Shift-Left Security | Hook Gitleaks, scans de PR, tests et gates avant fusion | [.pre-commit-config.yaml](.pre-commit-config.yaml), [Security](.github/workflows/security.yml) ; hook à installer par chaque développeur |
+| Collaboration | Répartition des modules, PR et revues croisées | [Contributions et revues](https://github.com/securestack-team/clinic-booking/pulls?q=is%3Apr+is%3Amerged) ; équipe ci-dessus |
+| Continuous Deployment | Main → CI/Security sur SHA exact → OIDC/SSM → scans → `/health` | [CD AWS réussi](https://github.com/securestack-team/clinic-booking/actions/runs/50876791119) ; Azure non déployé |
+| Code Review | PR obligatoire, approbation humaine, 14 checks requis ; pas d’auto-merge du bot | [Revue humaine #76](https://github.com/securestack-team/clinic-booking/pull/76), [rulesets](https://github.com/securestack-team/clinic-booking/settings/rules) |
+
+Les mesures de performance distinguent les campagnes historiques de la comparaison sur un
+même commit : six paires CI/Security, attente additionnelle médiane **53 s**, hors DAST,
+triage et remédiation propres aux PR. Méthode et runs :
+[`docs/performance-pipeline.md`](docs/performance-pipeline.md).
 
 ### Agent IA de triage ([`security/agent`](security/agent/README.md))
 
@@ -288,26 +367,34 @@ Garde-fous :
   un délai de 7 jours avant toute nouvelle version.
 - Actions GitHub **épinglées par SHA**, permissions minimales par job.
 
-## Déploiement sur Azure
+## Déploiement et monitoring
 
-L'infrastructure est entièrement décrite en Terraform dans [`infra/terraform`](infra/terraform/README.md) :
-- ACR sans compte admin ;
-- Container Apps qui tirent leurs images par identité managée ;
-- PostgreSQL Flexible Server sans accès public (VNet + DNS privé, TLS obligatoire) ;
-- secrets Container Apps ;
-- HTTPS uniquement ;
-- alerte de budget ;
-- alertes Azure Monitor (pics de 401/403, rate limiting 429, erreurs 5xx, redémarrages).
+### AWS : environnement opérationnel
 
-La procédure complète du premier déploiement (state distant, identité OIDC à droits minimaux,
-environnement GitHub `staging` limité à `main`) est dans
-[`docs/deploiement-azure.md`](docs/deploiement-azure.md). Ensuite, chaque merge sur `main`
-déploie automatiquement. Tant que les variables Azure ne sont pas définies, le workflow de
-déploiement est ignoré.
+[`infra/aws/README.md`](infra/aws/README.md) décrit EC2, Docker Compose, HTTPS Caddy,
+OIDC/SSM et les variables du déploiement continu. Aucun port SSH n’est ouvert ; l’accès
+administratif utilise SSM. Les secrets applicatifs sont générés sur le serveur.
 
-> **État au 18 décembre 2026 :** la configuration est validée (`terraform validate`, Checkov,
-> revue du workflow), mais l'environnement n'a pas été appliqué : le crédit Azure for Students
-> est épuisé. Après la soutenance : `terraform destroy`.
+Chaque push sur `main` déclenche [`deploy-aws.yml`](.github/workflows/deploy-aws.yml), qui
+attend CI et Security pour le **même SHA**. Trivy contrôle API, web, Caddy et PostgreSQL
+avant leur mise en service ; les exceptions sans correctif sont justifiées et datées dans
+[`infra/aws/.trivyignore`](infra/aws/.trivyignore). Un déploiement vert ne signifie donc pas
+une absence absolue de CVE. Le workflow archive ses journaux et vérifie le site et `/health`.
+
+[`monitoring.tf`](infra/aws/monitoring.tf) configure CloudWatch Logs, les alarmes
+401/403/429/5xx, CPU et disponibilité, une sonde Route 53 HTTPS et les notifications SNS
+avec chiffrement KMS. La réception des e-mails dépend de la confirmation de l’abonnement.
+Les transitions d’alarmes et actions SNS réussies du 21 décembre sont rapportées par Ali
+dans la [PR #101](https://github.com/securestack-team/clinic-booking/pull/101) ; cette
+attestation est distincte d’une consultation indépendante de la console AWS.
+
+### Azure : architecture validée, non déployée
+
+[`infra/terraform/`](infra/terraform/README.md) prépare ACR sans compte administrateur,
+Container Apps avec identité managée, PostgreSQL Flexible Server privé (VNet/DNS/TLS),
+Log Analytics, budget et alertes Azure Monitor. La configuration est validée, mais le crédit
+Azure for Students épuisé empêche son déploiement ; les fichiers ne prouvent pas une
+exécution Azure. La procédure reste dans [`docs/deploiement-azure.md`](docs/deploiement-azure.md).
 
 ## Mesures de sécurité de l'application
 
@@ -320,7 +407,7 @@ déploiement est ignoré.
 | Abus de ressources (OWASP API4) | pagination bornée, limite de 60 requêtes par minute et par compte |
 | Fuite d'informations | erreurs ProblemDetails sans pile d'appels, Swagger désactivé en production, DTOs |
 | Requêtes inter-sites | CORS limité à l'origine du site web, en-têtes CSP / X-Frame-Options sur le site |
-| Attaque réseau | HSTS, HTTPS uniquement sur Azure, filtrage des hôtes (`AllowedHosts`), base non exposée |
+| Attaque réseau | HSTS, HTTPS sur AWS ; ingress HTTPS préparé sur Azure, filtrage des hôtes (`AllowedHosts`), base non exposée |
 | Conteneur compromis | images non-root, système de fichiers en lecture seule, capabilities supprimées |
 
 Le threat model complet (STRIDE, 42 menaces, matrice de risques) est dans
@@ -335,6 +422,10 @@ Le threat model complet (STRIDE, 42 menaces, matrice de risques) est dans
 | [`docs/risk-assessment.md`](docs/risk-assessment.md) | registre et matrice des risques |
 | [`docs/diagrams/`](docs/diagrams/) | DFD de sécurité (Mermaid + SVG) |
 | [`docs/tests-securite.md`](docs/tests-securite.md) | tests de sécurité et menaces couvertes |
+| [`infra/aws/README.md`](infra/aws/README.md) | environnement AWS opérationnel, CD et monitoring |
+| [`docs/performance-pipeline.md`](docs/performance-pipeline.md) | mesures datées et comparaison CI/Security sur un même commit |
+| [`mobile-preview-captures/`](mobile-preview-captures/) | captures mobiles fournies par Freddy |
+| [`security/agent/README.md`](security/agent/README.md), [`security/remediation/README.md`](security/remediation/README.md) | architecture et garde-fous du triage et des correctifs |
 | [`docs/deploiement-azure.md`](docs/deploiement-azure.md) | procédure de déploiement Azure |
 | [`docs/demo/`](docs/demo/) | scénarios de démonstration (détection d'un secret, remédiation) |
 | [`docs/captures/`](docs/captures/), [`docs/preuves/`](docs/preuves/) | captures et traces d'exécution |
